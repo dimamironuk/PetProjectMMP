@@ -1,28 +1,61 @@
+using System;
 using PlayFab;
+using UnityEngine;
+using UnityEngine.Localization.Settings;
 
 public static class AuthErrorMapper
 {
+    private const string TableName = "MainTable";
+
     public static string Map(PlayFabError error)
     {
-        switch (error.Error)
+        if (error == null) return string.Empty;
+
+        string key = GetKey(error.Error);
+        string text = key != null ? Localize(key) : null;
+
+        if (!string.IsNullOrEmpty(text)) return text;
+
+        return !string.IsNullOrEmpty(error.ErrorMessage) ? error.ErrorMessage : error.Error.ToString();
+    }
+
+    public static string Unknown() => Localize("err_unknown") ?? "Error";
+
+    private static string Localize(string key)
+    {
+        try
+        {
+            return LocalizationSettings.StringDatabase.GetLocalizedString(TableName, key);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            return null;
+        }
+    }
+
+    private static string GetKey(PlayFabErrorCode code)
+    {
+        switch (code)
         {
             case PlayFabErrorCode.EmailAddressNotAvailable:
-                return "Ця пошта вже зареєстрована";
+                return "err_email_taken";
             case PlayFabErrorCode.UsernameNotAvailable:
-                return "Цей нікнейм зайнятий";
+                return "err_username_taken";
             case PlayFabErrorCode.InvalidEmailOrPassword:
             case PlayFabErrorCode.AccountNotFound:
-                return "Невірна пошта або пароль";
+                return "err_invalid_credentials";
             case PlayFabErrorCode.InvalidEmailAddress:
-                return "Некоректна пошта";
+                return "err_invalid_email";
             case PlayFabErrorCode.InvalidPassword:
-                return "Некоректний пароль";
+                return "err_invalid_password";
             case PlayFabErrorCode.InvalidUsername:
-                return "Некоректний нікнейм";
+                return "err_invalid_username";
             case PlayFabErrorCode.ConnectionError:
-                return "Немає з'єднання з сервером";
+            case PlayFabErrorCode.ServiceUnavailable:
+                return "err_no_connection";
             default:
-                return error.ErrorMessage;
+                return null;
         }
     }
 }

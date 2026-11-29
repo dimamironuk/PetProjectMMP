@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: MainTable_de
+  m_EditorClassIdentifier: 
+  m_LocaleId:
+    m_Code: de
+  m_SharedData: {fileID: 11400000, guid: 4512e1bc1c9974645ac21adf30d33d48, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1031507161088
+    m_Localized: ABBRECHEN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1530931326976
+    m_Localized: ANMELDEN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1553748340736
+    m_Localized: REGISTRIEREN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1582001172480
+    m_Localized: BENUTZERNAME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1610958647296
+    m_Localized: E-MAIL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1642432704512
+    m_Localized: PASSWORT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1660518543360
+    m_Localized: PASSWORT VERGESSEN?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1690319073280
+    m_Localized: NOCH KEIN KONTO?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1720681639936
+    m_Localized: BEREITS EIN KONTO?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2458044477440
+    m_Localized: Verbinde...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2476398751744
+    m_Localized: Suche Gegner...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2497068281856
+    m_Localized: Suche wird fortgesetzt...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2521424605184
+    m_Localized: Gegner gefunden, lade...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2538474450944
+    m_Localized: Gegner gefunden!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2570988695552
+    m_Localized: Suche abgebrochen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2589376524288
+    m_Localized: 'Fehler: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2611254013952
+    m_Localized: 'Verbindung getrennt: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4491350781952
+    m_Localized: SPIELEN
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

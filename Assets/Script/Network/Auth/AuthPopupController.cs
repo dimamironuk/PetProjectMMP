@@ -1,9 +1,13 @@
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using Zenject;
 
 public class AuthPopupController : MonoBehaviour
 {
+    private const string TableName = "MainTable";
+
     [SerializeField] private SignInPanel signInPanel;
     [SerializeField] private SignUpPanel signUpPanel;
 
@@ -39,8 +43,25 @@ public class AuthPopupController : MonoBehaviour
 
     private void Start()
     {
-        signUpPanel.gameObject.SetActive(false);
-        signInPanel.Show();
+        if (signUpPanel != null) signUpPanel.gameObject.SetActive(false);
+        if (signInPanel != null)
+        {
+            signInPanel.SetBusy(false);
+            signInPanel.Show();
+        }
+    }
+
+    private IAuthService ResolveService()
+    {
+        if (authService != null) return authService;
+
+        SceneContext sceneContext = FindObjectOfType<SceneContext>();
+        DiContainer container = sceneContext != null && sceneContext.Container != null
+            ? sceneContext.Container
+            : ProjectContext.HasInstance ? ProjectContext.Instance.Container : null;
+
+        authService = container?.TryResolve<IAuthService>();
+        return authService;
     }
 
     private void ShowSignIn()
@@ -63,11 +84,8 @@ public class AuthPopupController : MonoBehaviour
             return;
         }
 
-        signInPanel.SetBusy(true);
-        AuthResult result = await authService.LoginAsync(email, password);
-        if (!isActiveAndEnabled) return;
-
-        signInPanel.SetBusy(false);
+        AuthResult result = await Execute(signInPanel, s => s.LoginAsync(email, password));
+        if (this == null) return;
 
         if (!result.Success)
         {
@@ -86,11 +104,8 @@ public class AuthPopupController : MonoBehaviour
             return;
         }
 
-        signUpPanel.SetBusy(true);
-        AuthResult result = await authService.RegisterAsync(username, email, password);
-        if (!isActiveAndEnabled) return;
-
-        signUpPanel.SetBusy(false);
+        AuthResult result = await Execute(signUpPanel, s => s.RegisterAsync(username, email, password));
+        if (this == null) return;
 
         if (!result.Success)
         {
@@ -109,11 +124,37 @@ public class AuthPopupController : MonoBehaviour
             return;
         }
 
-        signInPanel.SetBusy(true);
-        AuthResult result = await authService.SendRecoveryEmailAsync(email);
-        if (!isActiveAndEnabled) return;
+        AuthResult result = await Execute(signInPanel, s => s.SendRecoveryEmailAsync(email));
+        if (this == null) return;
 
-        signInPanel.SetBusy(false);
-        signInPanel.SetMessage(result.Success ? "Лист для відновлення надіслано" : result.Error);
+        signInPanel.SetMessage(result.Success
+            ? LocalizationSettings.StringDatabase.GetLocalizedString(TableName, "msg_recovery_sent")
+            : result.Error);
+    }
+
+    private async Task<AuthResult> Execute(AuthPanelBase panel, Func<IAuthService, Task<AuthResult>> call)
+    {
+        IAuthService service = ResolveService();
+        if (service == null)
+        {
+            Debug.LogError("[AuthPopupController] IAuthService is not available");
+            return AuthResult.Fail(AuthErrorMapper.Unknown());
+        }
+
+        panel.SetBusy(true);
+
+        AuthResult result;
+        try
+        {
+            result = await call(service);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            result = AuthResult.Fail(AuthErrorMapper.Unknown());
+        }
+
+        if (panel != null) panel.SetBusy(false);
+        return result;
     }
 }

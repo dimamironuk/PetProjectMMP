@@ -5,9 +5,12 @@ using System.Threading.Tasks;
 using Fusion;
 using Fusion.Sockets;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 
 public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 {
+    private const string TableName = "MainTable";
+
     [SerializeField] private int arenaBuildIndex = 1;
     [SerializeField] private int maxPlayers = 2;
     [SerializeField] private float minWaitSeconds = 6f;
@@ -59,11 +62,11 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
             if (!runner.IsServer)
             {
-                SetStatus("Opponent found, loading...");
+                SetStatus("net_opponent_found_loading");
                 break;
             }
 
-            SetStatus("Searching for opponent...");
+            SetStatus("net_searching_opponent");
             float wait = UnityEngine.Random.Range(minWaitSeconds, maxWaitSeconds);
             for (float t = 0f; t < wait && searching && !arenaLoading; t += Time.unscaledDeltaTime)
             {
@@ -74,7 +77,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
             if (this == null) return;
             if (!searching || arenaLoading) break;
 
-            SetStatus("Continuing search...");
+            SetStatus("net_continue_search");
             await ShutdownRunner();
             if (this == null) return;
         }
@@ -84,7 +87,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (!searching) return;
         searching = false;
-        SetStatus("Search cancelled");
+        SetStatus("net_search_cancelled");
 
         if (connected)
             await ShutdownRunner();
@@ -111,7 +114,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         runner.AddCallbacks(this);
         var sceneManager = runnerObject.AddComponent<NetworkSceneManagerDefault>();
 
-        SetStatus("Connecting...");
+        SetStatus("net_connecting");
         var result = await runner.StartGame(new StartGameArgs
         {
             GameMode = GameMode.AutoHostOrClient,
@@ -121,7 +124,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
         if (!result.Ok)
         {
-            SetStatus($"Error: {result.ShutdownReason}");
+            SetStatus("net_error", result.ShutdownReason);
             ResetRunner();
             return false;
         }
@@ -153,9 +156,12 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         SearchStateChanged?.Invoke(false);
     }
 
-    private void SetStatus(string text)
+    private void SetStatus(string key, params object[] arguments)
     {
-        Debug.Log($"[Network] {text}");
+        string text = LocalizationSettings.StringDatabase.GetLocalizedString(
+            TableName, key, null, FallbackBehavior.UseProjectSettings, arguments);
+
+        Debug.Log($"[Network] {key}: {text}");
         StatusChanged?.Invoke(text);
     }
 
@@ -167,7 +173,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         {
             arenaLoading = true;
             r.SessionInfo.IsOpen = false;
-            SetStatus("Opponent found!");
+            SetStatus("net_opponent_found");
             r.LoadScene(SceneRef.FromIndex(arenaBuildIndex));
         }
     }
@@ -181,7 +187,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         bool wasSearching = searching;
         ResetRunner();
         EndSearch();
-        if (wasSearching) SetStatus($"Disconnected: {reason}");
+        if (wasSearching) SetStatus("net_disconnected", reason);
     }
 
     public void OnInput(NetworkRunner runner, NetworkInput input) { }

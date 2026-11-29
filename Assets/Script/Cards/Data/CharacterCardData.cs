@@ -11,4 +11,11 @@ public class CharacterCardData : CardData
     public ElementData Element => element;
     public int MaxHp => maxHp;
     public IReadOnlyList<AbilityData> Abilities => abilities;
+    public AbilityData PrimaryAttackAbility => abilities != null && abilities.Count > 0 ? abilities[0] : null;
+    public bool HasAttackDamage => PrimaryAttackAbility != null && PrimaryAttackAbility.HasDamageEffect;
+
+    public float GetAttackDamageAtLevel(int level)
+    {
+        return PrimaryAttackAbility != null ? PrimaryAttackAbility.GetDamageAtLevel(level) : 0f;
+    }
 }

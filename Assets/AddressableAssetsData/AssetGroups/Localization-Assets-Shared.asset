@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-Assets-Shared
+  m_EditorClassIdentifier: 
+  m_GroupName: Localization-Assets-Shared
+  m_Data:
+    m_SerializedData: []
+  m_GUID: 94e842bcdd37f9447abc1dedbb4b287a
+  m_SerializeEntries:
+  - m_GUID: 4512e1bc1c9974645ac21adf30d33d48
+    m_Address: Assets/Settings/LocalizationTable/MainTable Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: 946d60ba63b762341931983cbc861361, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 2a5024a5b4234ff4bb73ccc6252421e5, type: 2}
+    - {fileID: 11400000, guid: 9245b23e07b4f124d8a4bb1f5c06a8ee, type: 2}
+    - {fileID: 11400000, guid: 38b2ee05afd52c6499ad6a396627f09b, type: 2}

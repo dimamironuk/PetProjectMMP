@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   elementName: Magicians
   elementColor: {r: 0, g: 1, b: 1, a: 1}
-  elementIcon: {fileID: 21300000, guid: f3110f6b957b3074395648e65b3d6ee6, type: 3}
+  elementIcon: {fileID: 21300000, guid: 90ce209eb5ab1bc46adbdb97291c74c7, type: 3}
   description: 

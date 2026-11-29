@@ -2,6 +2,8 @@ using UnityEngine;
 
 public abstract class ReactionEffect : ScriptableObject
 {
+    public virtual bool IsDamageEffect => false;
+    public virtual float GetDamageAmount() => 0f;
     public abstract void Apply(in ReactionContext ctx);
 }
 
@@ -9,6 +11,10 @@ public abstract class ReactionEffect : ScriptableObject
 public class DamageEffect : ReactionEffect
 {
     [SerializeField] private float damageAmount = 25f;
+
+    public float DamageAmount => damageAmount;
+    public override bool IsDamageEffect => true;
+    public override float GetDamageAmount() => damageAmount;
 
     public override void Apply(in ReactionContext ctx)
     {
@@ -29,7 +35,6 @@ public class SlowEffect : ReactionEffect
             slowable.ApplySlow(slowPercent, duration);
     }
 }
-
 
 [CreateAssetMenu(fileName = "KnockbackEffect", menuName = "CyberCardGame/Effects/Knockback")]
 public class KnockbackEffect : ReactionEffect

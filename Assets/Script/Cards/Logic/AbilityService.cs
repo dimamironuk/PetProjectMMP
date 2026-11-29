@@ -12,9 +12,15 @@ public class AbilityService
         this.tokens = tokens;
     }
 
-    public bool TryUse(CharacterUnit source, AbilityData ability, CharacterUnit target)
+    public bool CanUse(CharacterUnit source, AbilityData ability, CharacterUnit target)
     {
         if (ability == null || source == null || target == null || !source.IsAlive || !target.IsAlive) return false;
+        return tokens.CanPay(ability.Cost);
+    }
+
+    public bool TryUse(CharacterUnit source, AbilityData ability, CharacterUnit target)
+    {
+        if (!CanUse(source, ability, target)) return false;
         if (!tokens.TryPay(ability.Cost)) return false;
 
         ApplyTo(target, ability);
@@ -22,12 +28,14 @@ public class AbilityService
         return true;
     }
 
-    private static void ApplyTo(CharacterUnit target, AbilityData ability)
+    public static void ApplyTo(CharacterUnit target, AbilityData ability)
     {
+        if (target == null || ability == null) return;
+
         var context = new ReactionContext(target.gameObject, target.transform.position, target.transform.forward);
 
         foreach (var effect in ability.Effects)
-            if (effect != null) effect.Apply(context);
+            effect?.Apply(context);
 
         if (!target.IsAlive || ability.AppliedElement == null) return;
 

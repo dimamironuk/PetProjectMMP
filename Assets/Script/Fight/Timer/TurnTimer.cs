@@ -1,14 +1,14 @@
 using System;
 using TMPro;
 using UnityEngine;
+using Zenject;
 
 public class TurnTimer : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI minText;
     [SerializeField] private TextMeshProUGUI secText;
-    [SerializeField] private float defaultDuration = 120f;
-    [SerializeField] private bool autoStart;
-    [SerializeField] private bool useUnscaledTime;
+
+    [Inject(Optional = true)] private MatchNetworkController matchController;
 
     public event Action OnTimerExpired;
 
@@ -18,16 +18,26 @@ public class TurnTimer : MonoBehaviour
     private Action onComplete;
     private int lastDisplayedSecond = -1;
 
-    private void Start()
-    {
-        if (autoStart) StartTimer(defaultDuration);
-    }
-
     private void Update()
     {
+        if (matchController != null && matchController.Runner != null)
+        {
+            if (matchController.CurrentState == MatchState.PlayerTurn)
+            {
+                float? remaining = matchController.NetworkTurnTimer.RemainingTime(matchController.Runner);
+                if (remaining.HasValue)
+                {
+                    UpdateDisplay(remaining.Value);
+                    return;
+                }
+            }
+            ResetDisplay();
+            return;
+        }
+
         if (!IsRunning) return;
 
-        RemainingTime -= useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+        RemainingTime -= Time.deltaTime;
 
         if (RemainingTime <= 0f)
         {
@@ -37,14 +47,6 @@ public class TurnTimer : MonoBehaviour
 
         UpdateDisplay(RemainingTime);
     }
-
-    private void OnDestroy()
-    {
-        StopTimer();
-        OnTimerExpired = null;
-    }
-
-    public void Restart() => StartTimer(defaultDuration);
 
     public void StartTimer(float durationInSeconds, Action onCompleteCallback = null)
     {
@@ -72,7 +74,7 @@ public class TurnTimer : MonoBehaviour
     {
         RemainingTime = 0f;
         IsRunning = false;
-        UpdateDisplay(0f);
+        ResetDisplay();
 
         Action callback = onComplete;
         onComplete = null;
@@ -83,11 +85,20 @@ public class TurnTimer : MonoBehaviour
 
     private void UpdateDisplay(float timeToDisplay)
     {
-        int totalSeconds = Mathf.CeilToInt(timeToDisplay);
+        int totalSeconds = Mathf.Max(0, Mathf.CeilToInt(timeToDisplay));
         if (totalSeconds == lastDisplayedSecond) return;
         lastDisplayedSecond = totalSeconds;
 
         if (minText != null) minText.text = (totalSeconds / 60).ToString("00");
         if (secText != null) secText.text = (totalSeconds % 60).ToString("00");
+    }
+
+    private void ResetDisplay()
+    {
+        if (lastDisplayedSecond == 0) return;
+        lastDisplayedSecond = 0;
+
+        if (minText != null) minText.text = "00";
+        if (secText != null) secText.text = "00";
     }
 }

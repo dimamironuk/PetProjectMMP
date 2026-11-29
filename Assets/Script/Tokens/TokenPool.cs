@@ -6,6 +6,7 @@ public class TokenPool : ITokenPool
 {
     private readonly TokenSettings settings;
     private readonly List<ElementData> tokens = new();
+    private readonly List<ElementData> pendingRoll = new(); 
     private System.Random rng = new();
 
     public TokenPool(TokenSettings settings)
@@ -15,22 +16,51 @@ public class TokenPool : ITokenPool
 
     public int Count => tokens.Count;
     public IReadOnlyList<ElementData> Tokens => tokens;
+    public IReadOnlyList<ElementData> PendingRoll => pendingRoll;
     public event Action Changed;
 
     public void Initialize(int seed) => rng = new System.Random(seed);
 
-    public void StartRound()
+    public List<ElementData> GenerateInitialRoll()
     {
-        if (settings.Elements.Count == 0) return;
-
-        if (!settings.CarryOver) tokens.Clear();
+        pendingRoll.Clear();
+        if (settings.Elements.Count == 0) return pendingRoll;
 
         int amount = Mathf.Min(settings.TokensPerRound, settings.MaxTokens - tokens.Count);
 
         for (int i = 0; i < amount; i++)
-            tokens.Add(settings.Elements[rng.Next(settings.Elements.Count)]);
+            pendingRoll.Add(settings.Elements[rng.Next(settings.Elements.Count)]);
 
+        return pendingRoll;
+    }
+
+    public List<ElementData> RerollSelected(List<int> indicesToReroll)
+    {
+        if (settings.Elements.Count == 0) return pendingRoll;
+
+        foreach (int index in indicesToReroll)
+        {
+            if (index >= 0 && index < pendingRoll.Count)
+            {
+                pendingRoll[index] = settings.Elements[rng.Next(settings.Elements.Count)];
+            }
+        }
+
+        return pendingRoll;
+    }
+
+
+    public void ConfirmRoll()
+    {
+        tokens.AddRange(pendingRoll);
+        pendingRoll.Clear();
         tokens.Sort((a, b) => settings.IndexOf(a).CompareTo(settings.IndexOf(b)));
+        Changed?.Invoke();
+    }
+
+    public void StartRound()
+    {
+        if (!settings.CarryOver) tokens.Clear();
         Changed?.Invoke();
     }
 

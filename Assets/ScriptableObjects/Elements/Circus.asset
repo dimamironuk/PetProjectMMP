@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   elementName: Circus
   elementColor: {r: 0, g: 1, b: 1, a: 1}
-  elementIcon: {fileID: 21300000, guid: a044553a1bd5d644480254519ba6cf7d, type: 3}
+  elementIcon: {fileID: 21300000, guid: 9da1af719cc9fbc44aebb01da13ffda5, type: 3}
   description: 

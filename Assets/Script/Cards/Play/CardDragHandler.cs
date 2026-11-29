@@ -10,6 +10,7 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     [SerializeField] private CardHoverAnimation hover;
 
     [Inject] private CardPlayService playService;
+    [Inject] private ActiveCharacterController activeCharacterController;
 
     private readonly List<RaycastResult> hits = new List<RaycastResult>();
 
@@ -36,6 +37,9 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        if (activeCharacterController != null && !activeCharacterController.IsMyTurn)
+            return;
+
         if (canvasRect == null)
         {
             Canvas canvas = GetComponentInParent<Canvas>();
@@ -62,10 +66,20 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         MoveTo(eventData);
     }
 
-    public void OnDrag(PointerEventData eventData) => MoveTo(eventData);
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (activeCharacterController != null && !activeCharacterController.IsMyTurn) return;
+        MoveTo(eventData);
+    }
 
     public void OnEndDrag(PointerEventData eventData)
     {
+        if (activeCharacterController != null && !activeCharacterController.IsMyTurn)
+        {
+            ReturnToHand();
+            return;
+        }
+
         bool overHand = homeParent is RectTransform homeRect &&
             RectTransformUtility.RectangleContainsScreenPoint(homeRect, eventData.position, eventData.pressEventCamera);
 

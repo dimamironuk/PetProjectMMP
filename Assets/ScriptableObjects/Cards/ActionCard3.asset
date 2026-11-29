@@ -19,6 +19,6 @@ MonoBehaviour:
     elementAmount: 1
     genericAmount: 1
   description: 
-  targetType: 0
+  targetType: 3
   effects:
   - {fileID: 11400000, guid: ff6b038754acb8448ae3227926e35062, type: 2}

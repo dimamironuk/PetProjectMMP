@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: MainTable_en
+  m_EditorClassIdentifier: 
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 4512e1bc1c9974645ac21adf30d33d48, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1031507161088
+    m_Localized: CANCEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1530931326976
+    m_Localized: SIGN IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1553748340736
+    m_Localized: SIGN UP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1582001172480
+    m_Localized: USERNAME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1610958647296
+    m_Localized: E-MAIL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1642432704512
+    m_Localized: PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1660518543360
+    m_Localized: FORGOT PASSWORD?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1690319073280
+    m_Localized: DON'T HAVE AN ACCOUNT?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1720681639936
+    m_Localized: ALREADY HAVE AN ACCOUNT?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2458044477440
+    m_Localized: Connecting...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2476398751744
+    m_Localized: Searching for opponent...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2497068281856
+    m_Localized: Continuing search...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2521424605184
+    m_Localized: Opponent found, loading...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2538474450944
+    m_Localized: Opponent found!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2570988695552
+    m_Localized: Search cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2589376524288
+    m_Localized: 'Error: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2611254013952
+    m_Localized: 'Disconnected: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4491350781952
+    m_Localized: PLAY
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

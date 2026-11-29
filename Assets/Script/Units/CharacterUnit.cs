@@ -36,6 +36,11 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable, ISlowable, I
 
         Initialized?.Invoke(data);
         HpChanged?.Invoke(CurrentHp, MaxHp);
+
+        if (TryGetComponent<CharacterUnitView>(out var view))
+        {
+            view.BindUnit(this);
+        }
     }
 
     public void TakeDamage(float amount)

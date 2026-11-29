@@ -17,24 +17,26 @@ public class SignInPanel : AuthPanelBase
 
     private void OnEnable()
     {
-        signInButton.onClick.AddListener(OnSignInClicked);
-        forgotPasswordButton.onClick.AddListener(OnForgotPasswordClicked);
-        toSignUpButton.onClick.AddListener(OnToSignUpClicked);
+        Subscribe(signInButton, OnSignInClicked);
+        Subscribe(forgotPasswordButton, OnForgotPasswordClicked);
+        Subscribe(toSignUpButton, OnToSignUpClicked);
     }
 
     private void OnDisable()
     {
-        signInButton.onClick.RemoveListener(OnSignInClicked);
-        forgotPasswordButton.onClick.RemoveListener(OnForgotPasswordClicked);
-        toSignUpButton.onClick.RemoveListener(OnToSignUpClicked);
+        Unsubscribe(signInButton, OnSignInClicked);
+        Unsubscribe(forgotPasswordButton, OnForgotPasswordClicked);
+        Unsubscribe(toSignUpButton, OnToSignUpClicked);
     }
 
-    private void OnSignInClicked() =>
-        SignInClicked?.Invoke(emailInput.text.Trim(), passwordInput.text);
+    public override void ClearPassword() => Clear(passwordInput);
 
-    private void OnForgotPasswordClicked() =>
-        ForgotPasswordClicked?.Invoke(emailInput.text.Trim());
+    private void OnSignInClicked()
+        => SignInClicked?.Invoke(ReadTrimmed(emailInput), ReadRaw(passwordInput));
 
-    private void OnToSignUpClicked() =>
-        ToSignUpClicked?.Invoke();
+    private void OnForgotPasswordClicked()
+        => ForgotPasswordClicked?.Invoke(ReadTrimmed(emailInput));
+
+    private void OnToSignUpClicked()
+        => ToSignUpClicked?.Invoke();
 }

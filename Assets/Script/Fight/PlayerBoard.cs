@@ -19,12 +19,39 @@ public class PlayerBoard : MonoBehaviour, IBoard
         }
     }
 
+    public int IndexOf(CharacterUnit unit)
+    {
+        if (unit == null || slots == null) return -1;
+
+        for (int i = 0; i < slots.Length; i++)
+            if (slots[i] != null && slots[i].Unit == unit) return i;
+
+        return -1;
+    }
+
     private void Awake()
     {
         if (HasMissingSlots()) slots = GetComponentsInChildren<CharacterSlot>(true);
 
         if (slots.Length == 0)
             Debug.LogError("PlayerBoard: no CharacterSlot found in children", this);
+    }
+
+    public void SetActiveCharacterSlot(int slotIndex)
+    {
+        if (slots == null) return;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            var slot = slots[i];
+            if (slot == null || slot.Unit == null) continue;
+
+            var view = slot.Unit.GetComponent<CharacterUnitView>();
+            if (view != null)
+            {
+                view.SetActiveState(i == slotIndex);
+            }
+        }
     }
 
     public bool TryDeploy(CharacterCardData data)
@@ -49,6 +76,7 @@ public class PlayerBoard : MonoBehaviour, IBoard
 
         return false;
     }
+
     public bool TryGetFreeSlot(out CharacterSlot slot)
     {
         if (slots == null)
