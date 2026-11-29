@@ -39,20 +39,48 @@ public class AttackButtonHandler : MonoBehaviour
             ? opponentState.ActiveSlot
             : GetFirstAliveSlotIndex(opponentBoard);
 
-        if (mySlot == -1 || enemySlot == -1) return;
+        if (mySlot < 0) return;
 
         CharacterUnit attacker = localBoard.Slots[mySlot].Unit;
-        if (attacker == null || !attacker.IsAlive || attacker.Data == null || attacker.Data.Abilities == null || attacker.Data.Abilities.Count == 0) return;
+        if (attacker == null || !attacker.IsAlive || attacker.Data == null || attacker.Data.Ability == null) return;
 
-        AbilityData ability = attacker.Data.Abilities[0];
+        AbilityData ability = attacker.Data.Ability;
+        bool targetIsAlly;
+        int targetSlot;
+
+        switch (ability.TargetType)
+        {
+            case AbilityTargetType.Self:
+                targetIsAlly = true;
+                targetSlot = mySlot;
+                break;
+            case AbilityTargetType.AllyActive:
+                targetIsAlly = true;
+                targetSlot = mySlot;
+                break;
+            case AbilityTargetType.AllAllies:
+                targetIsAlly = true;
+                targetSlot = -1;
+                break;
+            case AbilityTargetType.AllEnemies:
+                targetIsAlly = false;
+                targetSlot = -1;
+                break;
+            case AbilityTargetType.EnemyActive:
+            default:
+                if (enemySlot < 0) return;
+                targetIsAlly = false;
+                targetSlot = enemySlot;
+                break;
+        }
 
         if (tokenPool != null)
         {
             if (!tokenPool.CanPay(ability.Cost)) return;
-            tokenPool.TryPay(ability.Cost);
+            if (!tokenPool.TryPay(ability.Cost)) return;
         }
 
-        matchController.RPC_ExecuteAbility(mySlot, enemySlot, 0);
+        matchController.RPC_RequestAbility(mySlot, targetSlot, 0, targetIsAlly);
         matchController.RPC_RequestEndTurn();
     }
 

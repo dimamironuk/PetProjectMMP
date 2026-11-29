@@ -18,11 +18,12 @@ MonoBehaviour:
     element: {fileID: 11400000, guid: 692149b3d2996c446a1ca39f0e0fbbe9, type: 2}
     elementAmount: 1
     genericAmount: 1
-  rarity: 0
+  rarity: 3
   startsUnlocked: 1
-  description: A reckless jester who juggles weighted spheres and turns every duel
-    into a farce.
-  element: {fileID: 11400000, guid: aa56e762cd2e2f64980fba6b2495c7e2, type: 2}
+  description: A reckless jester who crushes enemies with devastating attacks and
+    lingering damage.
+  element: {fileID: 11400000, guid: 692149b3d2996c446a1ca39f0e0fbbe9, type: 2}
   maxHp: 3
+  ability: {fileID: 11400000, guid: 5c87f88e99c3a634eb893fbe7d6c3e12, type: 2}
   abilities:
-  - {fileID: 11400000, guid: 90b9906a040691046b9dc5cab5ecbfd6, type: 2}
+  - {fileID: 11400000, guid: 5c87f88e99c3a634eb893fbe7d6c3e12, type: 2}

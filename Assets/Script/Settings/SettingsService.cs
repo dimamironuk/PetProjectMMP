@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.Localization.Settings;
 using Zenject;
 
@@ -14,13 +15,13 @@ public class SettingsData
     public bool VibrationEnabled = true;
     public bool NotificationsEnabled = true;
     public bool BatterySaverMode;
+    public int TargetFps = 60;
 }
 
 public interface ISettingsService
 {
     SettingsData Current { get; }
     event Action OnSettingsChanged;
-
     void SetMasterVolume(float value);
     void SetMusicVolume(float value);
     void SetSfxVolume(float value);
@@ -28,22 +29,36 @@ public interface ISettingsService
     void SetVibration(bool enabled);
     void SetNotifications(bool enabled);
     void SetBatterySaver(bool enabled);
+    void SetTargetFps(int fps);
     bool TryVibrate();
     void Save();
 }
 
 public class SettingsService : ISettingsService, IInitializable
 {
-    private const int BatterySaverFps = 30;
     private const int DefaultFps = 60;
+    private const string MasterVolumeParam = "MasterVolume";
+    private static readonly int[] SupportedFps = { 30, 60, 90, 120, -1 };
 
+    private readonly AudioMixer audioMixer;
     private SettingsData settings = new SettingsData();
     private int qualityLevelBeforeSaver = -1;
+    private float lodBiasBeforeSaver;
+    private int particleRaycastBudgetBeforeSaver;
+    private ShadowQuality shadowsBeforeSaver;
+    private int mipmapLimitBeforeSaver;
+    private bool performanceSnapshotCaptured;
 
     private string SavePath => Path.Combine(Application.persistentDataPath, "game_settings.json");
 
     public SettingsData Current => settings;
     public event Action OnSettingsChanged;
+
+    [Inject]
+    public SettingsService([InjectOptional] AudioMixer audioMixer)
+    {
+        this.audioMixer = audioMixer;
+    }
 
     public void Initialize()
     {
@@ -88,21 +103,17 @@ public class SettingsService : ISettingsService, IInitializable
     {
         settings.MasterVolume = Mathf.Clamp01(value);
         ApplyAudio();
-        Notify(false);
+        Notify(true);
     }
 
     public void SetMusicVolume(float value)
     {
-        settings.MusicVolume = Mathf.Clamp01(value);
-        ApplyAudio();
-        Notify(false);
+        SetMasterVolume(value);
     }
 
     public void SetSfxVolume(float value)
     {
-        settings.SfxVolume = Mathf.Clamp01(value);
-        ApplyAudio();
-        Notify(false);
+        SetMasterVolume(value);
     }
 
     public void SetLanguage(string langCode)
@@ -117,26 +128,44 @@ public class SettingsService : ISettingsService, IInitializable
 
     public void SetVibration(bool enabled)
     {
+        if (settings.VibrationEnabled == enabled)
+            return;
+
         settings.VibrationEnabled = enabled;
         Notify(true);
     }
 
     public void SetNotifications(bool enabled)
     {
+        if (settings.NotificationsEnabled == enabled)
+            return;
+
         settings.NotificationsEnabled = enabled;
         Notify(true);
     }
 
     public void SetBatterySaver(bool enabled)
     {
+        if (settings.BatterySaverMode == enabled)
+            return;
+
         settings.BatterySaverMode = enabled;
+        ApplyPerformance();
+        Notify(true);
+    }
+
+    public void SetTargetFps(int fps)
+    {
+        settings.TargetFps = IsSupportedFps(fps) ? fps : DefaultFps;
         ApplyPerformance();
         Notify(true);
     }
 
     public bool TryVibrate()
     {
-        if (!settings.VibrationEnabled) return false;
+        if (!settings.VibrationEnabled)
+            return false;
+
         Handheld.Vibrate();
         return true;
     }
@@ -150,19 +179,38 @@ public class SettingsService : ISettingsService, IInitializable
 
     private void ApplyAudio()
     {
-        AudioListener.volume = settings.MasterVolume;
+        float volume = Mathf.Clamp01(settings.MasterVolume);
+        float decibels = LinearToDecibels(volume);
+
+        if (audioMixer != null)
+        {
+            bool applied = audioMixer.SetFloat(MasterVolumeParam, decibels);
+            if (applied)
+            {
+                AudioListener.volume = 1f;
+                return;
+            }
+
+            Debug.LogWarning($"[SettingsService] AudioMixer parameter '{MasterVolumeParam}' is not exposed. Using AudioListener.volume instead.");
+        }
+
+        AudioListener.volume = volume;
+    }
+
+    private static float LinearToDecibels(float value)
+    {
+        float clamped = Mathf.Clamp01(value);
+        return clamped <= 0.0001f ? -80f : Mathf.Log10(clamped) * 20f;
     }
 
     private void ApplyPerformance()
     {
         QualitySettings.vSyncCount = 0;
-        Application.targetFrameRate = settings.BatterySaverMode ? BatterySaverFps : DefaultFps;
+        Application.targetFrameRate = settings.TargetFps;
 
         if (settings.BatterySaverMode)
         {
-            if (qualityLevelBeforeSaver < 0)
-                qualityLevelBeforeSaver = QualitySettings.GetQualityLevel();
-
+            CapturePerformanceSnapshot();
             QualitySettings.lodBias = 0.5f;
             QualitySettings.particleRaycastBudget = 16;
             QualitySettings.shadows = ShadowQuality.Disable;
@@ -170,17 +218,38 @@ public class SettingsService : ISettingsService, IInitializable
         }
         else
         {
-            QualitySettings.lodBias = 1f;
-            QualitySettings.particleRaycastBudget = 256;
-            QualitySettings.shadows = ShadowQuality.All;
-            QualitySettings.globalTextureMipmapLimit = 0;
-
-            if (qualityLevelBeforeSaver >= 0)
-            {
-                QualitySettings.SetQualityLevel(qualityLevelBeforeSaver, true);
-                qualityLevelBeforeSaver = -1;
-            }
+            RestorePerformanceSnapshot();
         }
+    }
+
+    private void CapturePerformanceSnapshot()
+    {
+        if (performanceSnapshotCaptured)
+            return;
+
+        qualityLevelBeforeSaver = QualitySettings.GetQualityLevel();
+        lodBiasBeforeSaver = QualitySettings.lodBias;
+        particleRaycastBudgetBeforeSaver = QualitySettings.particleRaycastBudget;
+        shadowsBeforeSaver = QualitySettings.shadows;
+        mipmapLimitBeforeSaver = QualitySettings.globalTextureMipmapLimit;
+        performanceSnapshotCaptured = true;
+    }
+
+    private void RestorePerformanceSnapshot()
+    {
+        if (!performanceSnapshotCaptured)
+            return;
+
+        QualitySettings.lodBias = lodBiasBeforeSaver;
+        QualitySettings.particleRaycastBudget = particleRaycastBudgetBeforeSaver;
+        QualitySettings.shadows = shadowsBeforeSaver;
+        QualitySettings.globalTextureMipmapLimit = mipmapLimitBeforeSaver;
+
+        if (qualityLevelBeforeSaver >= 0)
+            QualitySettings.SetQualityLevel(qualityLevelBeforeSaver, true);
+
+        qualityLevelBeforeSaver = -1;
+        performanceSnapshotCaptured = false;
     }
 
     private async void ApplyLanguage()
@@ -203,8 +272,21 @@ public class SettingsService : ISettingsService, IInitializable
 
     private void Notify(bool persist)
     {
-        if (persist) Save();
+        if (persist)
+            Save();
+
         OnSettingsChanged?.Invoke();
+    }
+
+    private static bool IsSupportedFps(int fps)
+    {
+        for (int i = 0; i < SupportedFps.Length; i++)
+        {
+            if (SupportedFps[i] == fps)
+                return true;
+        }
+
+        return false;
     }
 
     private static void Sanitize(SettingsData data)
@@ -212,7 +294,11 @@ public class SettingsService : ISettingsService, IInitializable
         data.MasterVolume = Mathf.Clamp01(data.MasterVolume);
         data.MusicVolume = Mathf.Clamp01(data.MusicVolume);
         data.SfxVolume = Mathf.Clamp01(data.SfxVolume);
+
         if (string.IsNullOrWhiteSpace(data.Language))
             data.Language = "uk";
+
+        if (!IsSupportedFps(data.TargetFps))
+            data.TargetFps = DefaultFps;
     }
 }

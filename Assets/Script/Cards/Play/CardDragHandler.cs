@@ -11,6 +11,8 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     [Inject] private CardPlayService playService;
     [Inject] private ActiveCharacterController activeCharacterController;
+    [Inject] private IBoard localBoard;
+    [InjectOptional(Id = BoardIds.Opponent)] private PlayerBoard opponentBoard;
 
     private readonly List<RaycastResult> hits = new List<RaycastResult>();
 
@@ -37,8 +39,7 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (activeCharacterController != null && !activeCharacterController.IsMyTurn)
-            return;
+        if (activeCharacterController != null && !activeCharacterController.IsMyTurn) return;
 
         if (canvasRect == null)
         {
@@ -112,10 +113,19 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         {
             if (hit.gameObject == null || hit.gameObject.transform.IsChildOf(transform)) continue;
 
-            var unit = hit.gameObject.GetComponentInParent<CharacterUnit>();
-            if (unit != null && unit.IsAlive) return PlayTarget.OnUnit(unit);
+            CharacterUnit unit = hit.gameObject.GetComponentInParent<CharacterUnit>();
+            if (unit != null && unit.IsAlive)
+            {
+                if (localBoard != null && localBoard.HasUnit(unit))
+                    return PlayTarget.OnUnit(unit, true, localBoard.IndexOf(unit));
 
-            var slot = hit.gameObject.GetComponentInParent<CharacterSlot>();
+                if (opponentBoard != null && opponentBoard.HasUnit(unit))
+                    return PlayTarget.OnUnit(unit, false, opponentBoard.IndexOf(unit));
+
+                return PlayTarget.OnUnit(unit, false, -1);
+            }
+
+            CharacterSlot slot = hit.gameObject.GetComponentInParent<CharacterSlot>();
             if (slot != null) return PlayTarget.OnSlot(slot);
         }
 
@@ -131,9 +141,12 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         }
 
         layoutElement.ignoreLayout = false;
-        if (hover == null) return;
+        group.blocksRaycasts = true;
 
-        hover.enabled = true;
-        hover.ResetVisual(true);
+        if (hover != null)
+        {
+            hover.enabled = true;
+            hover.ResetVisual(true);
+        }
     }
 }

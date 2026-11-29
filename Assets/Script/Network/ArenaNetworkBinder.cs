@@ -15,6 +15,7 @@ public class ArenaNetworkBinder : MonoBehaviour
     [InjectOptional] private IBoard board;
     [InjectOptional] private IPlayerDataService playerData;
     [InjectOptional] private CardCatalog catalog;
+    [InjectOptional] private CardInventoryService inventoryService;
 
     private NetworkPlayerState local;
     private NetworkPlayerState opponent;
@@ -87,7 +88,7 @@ public class ArenaNetworkBinder : MonoBehaviour
         string nick = playerData != null ? playerData.Nickname : "Player";
         int trophies = playerData != null ? playerData.Trophies : 0;
 
-        local.Initialize(nick, trophies, ReadSquad());
+        local.Initialize(nick, trophies, ReadSquad(), ReadSquadLevels());
 
         if (localProfileUI != null)
         {
@@ -142,7 +143,7 @@ public class ArenaNetworkBinder : MonoBehaviour
                 var cardData = catalog.GetCharacter(cardIndex);
                 if (cardData != null)
                 {
-                    opponentBoard.TryDeploy(cardData);
+                    opponentBoard.TryDeploy(cardData, Mathf.Max(1, opponent.SquadLevels[i]));
                 }
             }
         }
@@ -164,5 +165,24 @@ public class ArenaNetworkBinder : MonoBehaviour
         }
 
         return squad;
+    }
+
+    private int[] ReadSquadLevels()
+    {
+        int[] levels = { 1, 1, 1 };
+        if (board == null || inventoryService == null || board.Characters == null) return levels;
+
+        int index = 0;
+        foreach (CharacterUnit unit in board.Characters)
+        {
+            if (index >= levels.Length) break;
+            if (unit == null || unit.Data == null) continue;
+
+            string cardId = CardInventoryService.GetValidCardId(unit.Data);
+            UserCardState cardState = inventoryService.GetCardState(cardId);
+            levels[index++] = cardState != null ? Mathf.Max(1, cardState.Level) : 1;
+        }
+
+        return levels;
     }
 }

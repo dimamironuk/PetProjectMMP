@@ -18,11 +18,12 @@ MonoBehaviour:
     element: {fileID: 11400000, guid: 8191ffccc9a1ecd4f8f0e5f9b8c4e39c, type: 2}
     elementAmount: 1
     genericAmount: 1
-  rarity: 0
+  rarity: 2
   startsUnlocked: 1
-  description: A porcelain darling of the grand stage who mends broken hearts with
-    crimson elixirs.
-  element: {fileID: 11400000, guid: aa56e762cd2e2f64980fba6b2495c7e2, type: 2}
+  description: A porcelain puppet mistress who heals allies and strengthens their
+    attacks.
+  element: {fileID: 11400000, guid: 8191ffccc9a1ecd4f8f0e5f9b8c4e39c, type: 2}
   maxHp: 3
+  ability: {fileID: 11400000, guid: a4ed863e87da9c34db476d209f177359, type: 2}
   abilities:
-  - {fileID: 11400000, guid: 90b9906a040691046b9dc5cab5ecbfd6, type: 2}
+  - {fileID: 11400000, guid: a4ed863e87da9c34db476d209f177359, type: 2}

@@ -26,6 +26,12 @@ public class MatchmakingUIController : MonoBehaviour
 
     private void Awake()
     {
+        if (NetworkLauncher.Instance != null)
+            launcher = NetworkLauncher.Instance;
+
+        if (launcher == null)
+            launcher = FindObjectOfType<NetworkLauncher>();
+
         if (playButton != null && launcher != null) playButton.onClick.AddListener(launcher.FindMatch);
         if (cancelButton != null && launcher != null) cancelButton.onClick.AddListener(launcher.CancelSearch);
 

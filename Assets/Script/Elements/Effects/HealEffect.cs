@@ -3,11 +3,14 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "CyberCardGame/Effects/Heal")]
 public class HealEffect : ReactionEffect
 {
-    [SerializeField] private float healAmount = 3f;
+    [SerializeField, Min(0f)] private float healAmount = 3f;
 
-    public override void Apply(in ReactionContext ctx)
+    public float HealAmount => healAmount;
+    public override string GetDescriptionAtLevel(int level) => $"Restores {ScalePower(healAmount, level):0.##} HP.";
+
+    public override void Apply(in CardEffectContext context)
     {
-        if (ctx.Target != null && ctx.Target.TryGetComponent<IHealable>(out var healable))
-            healable.Heal(healAmount);
+        if (context.TargetUnit != null)
+            context.TargetUnit.Heal(ScalePower(healAmount, context.AbilityLevel));
     }
 }

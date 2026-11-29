@@ -1,45 +1,67 @@
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
+
+public enum AbilityTargetType
+{
+    EnemyActive,
+    AllyActive,
+    Self,
+    AllAllies,
+    AllEnemies
+}
 
 [CreateAssetMenu(fileName = "NewAbility", menuName = "CyberCardGame/Cards/Ability")]
 public class AbilityData : ScriptableObject
 {
     [SerializeField] private string abilityName;
-    [SerializeField] private Sprite icon;
     [SerializeField, TextArea] private string description;
     [SerializeField] private CardCost cost;
-    [SerializeField] private ElementData appliedElement;
-    [SerializeField] private List<ReactionEffect> effects = new();
+    [SerializeField] private AbilityTargetType targetType = AbilityTargetType.EnemyActive;
+    [SerializeField] private List<CardEffectData> effects = new();
 
-    public string AbilityName => abilityName;
-    public Sprite Icon => icon;
+    public string AbilityName => string.IsNullOrWhiteSpace(abilityName) ? name : abilityName;
     public string Description => description;
     public CardCost Cost => cost;
-    public ElementData AppliedElement => appliedElement;
-    public IReadOnlyList<ReactionEffect> Effects => effects;
+    public AbilityTargetType TargetType => targetType;
+    public IReadOnlyList<CardEffectData> Effects => effects;
     public bool HasDamageEffect => effects != null && HasDamage(effects);
 
     public float GetDamageAtLevel(int level)
-    {
-        return GetDamageAmount();
-    }
-
-    public float GetDamageAmount()
     {
         if (effects == null) return 0f;
 
         float damage = 0f;
         for (int i = 0; i < effects.Count; i++)
         {
-            ReactionEffect effect = effects[i];
+            CardEffectData effect = effects[i];
             if (effect != null && effect.IsDamageEffect)
-                damage += effect.GetDamageAmount();
+                damage += effect.GetDamageAmountAtLevel(level);
         }
 
         return Mathf.Max(0f, damage);
     }
 
-    private static bool HasDamage(IReadOnlyList<ReactionEffect> source)
+    public string GetEffectSummaryAtLevel(int level)
+    {
+        if (effects == null || effects.Count == 0) return string.Empty;
+
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < effects.Count; i++)
+        {
+            CardEffectData effect = effects[i];
+            if (effect == null) continue;
+
+            string summary = effect.GetDescriptionAtLevel(level);
+            if (string.IsNullOrWhiteSpace(summary)) continue;
+            if (builder.Length > 0) builder.Append('\n');
+            builder.Append("• ").Append(summary);
+        }
+
+        return builder.ToString();
+    }
+
+    private static bool HasDamage(IReadOnlyList<CardEffectData> source)
     {
         for (int i = 0; i < source.Count; i++)
         {

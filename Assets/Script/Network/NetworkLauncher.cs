@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -6,10 +7,13 @@ using Fusion;
 using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
+using UnityEngine.SceneManagement;
 
 public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 {
     private const string TableName = "MainTable";
+
+    public static NetworkLauncher Instance { get; private set; }
 
     [SerializeField] private int arenaBuildIndex = 1;
     [SerializeField] private int maxPlayers = 2;
@@ -25,8 +29,21 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private bool connected;
     private bool arenaLoading;
     private bool restarting;
+    private bool transitionInProgress;
+    private bool searchAfterMenuLoad;
+    private int returnMenuBuildIndex;
 
-    private void Awake() => DontDestroyOnLoad(gameObject);
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
 
     public async void FindMatch()
     {
@@ -98,6 +115,9 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= OnReturnMenuSceneLoaded;
+        if (Instance == this)
+            Instance = null;
         searching = false;
         StatusChanged = null;
         SearchStateChanged = null;
@@ -140,6 +160,47 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         await runner.Shutdown();
         ResetRunner();
         restarting = false;
+    }
+
+    public async void ReturnToMenu(int menuBuildIndex, bool beginSearchingAfterLoad)
+    {
+        if (transitionInProgress)
+            return;
+
+        transitionInProgress = true;
+        searching = false;
+        SearchStateChanged?.Invoke(false);
+
+        if (runner != null)
+            await ShutdownRunner();
+
+        searchAfterMenuLoad = beginSearchingAfterLoad;
+        returnMenuBuildIndex = menuBuildIndex;
+        SceneManager.sceneLoaded -= OnReturnMenuSceneLoaded;
+        SceneManager.sceneLoaded += OnReturnMenuSceneLoaded;
+        SceneManager.LoadScene(returnMenuBuildIndex);
+    }
+
+    private void OnReturnMenuSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.buildIndex != returnMenuBuildIndex)
+            return;
+
+        SceneManager.sceneLoaded -= OnReturnMenuSceneLoaded;
+        transitionInProgress = false;
+
+        if (searchAfterMenuLoad)
+        {
+            searchAfterMenuLoad = false;
+            StartCoroutine(BeginSearchAfterMenuAwake());
+        }
+    }
+
+    private IEnumerator BeginSearchAfterMenuAwake()
+    {
+        yield return null;
+        if (this != null && Instance == this)
+            FindMatch();
     }
 
     private void ResetRunner()

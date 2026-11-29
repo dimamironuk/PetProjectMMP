@@ -3,7 +3,13 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "CyberCardGame/Passives/Damage Reduction")]
 public class DamageReductionPassive : PassiveEffect
 {
-    [SerializeField, Range(0f, 0.9f)] private float reduction = 0.25f;
+    [SerializeField, HideInInspector] private float reduction = 0.25f;
+    [SerializeField, Min(0f)] private float damageReduction = 1f;
 
-    public override float ModifyIncomingDamage(float amount) => amount * (1f - reduction);
+    public float DamageReduction => damageReduction;
+
+    public override float ModifyIncomingDamage(float amount)
+    {
+        return Mathf.Max(0f, amount - damageReduction);
+    }
 }

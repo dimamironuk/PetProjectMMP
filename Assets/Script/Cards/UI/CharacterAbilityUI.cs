@@ -1,11 +1,11 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
 
 public class CharacterAbilityUI : MonoBehaviour
 {
-    [Header("UI Containers")]
     [SerializeField] private Transform abilityButtonsContainer;
     [SerializeField] private Button abilityButtonPrefab;
 
@@ -14,50 +14,95 @@ public class CharacterAbilityUI : MonoBehaviour
     [Inject] private CharacterSkillController skillController;
 
     private readonly List<Button> spawnedButtons = new();
-    private CharacterUnit currentActiveUnit;
 
     private void OnEnable()
     {
-        if (localBoard != null)
+        SubscribeToActiveUnit();
+    }
+
+    private void OnDisable()
+    {
+        if (activeCharacterController != null)
+            activeCharacterController.LocalActiveCharacterChanged -= OnActiveCharacterChanged;
+
+        if (skillController != null)
+            skillController.ResetSelection();
+    }
+
+    private void Update()
+    {
+        bool canUse = activeCharacterController != null && activeCharacterController.IsMyTurn;
+        for (int i = 0; i < spawnedButtons.Count; i++)
         {
-            SubscribeToActiveUnit();
+            if (spawnedButtons[i] != null)
+                spawnedButtons[i].interactable = canUse;
         }
     }
 
     public void RefreshAbilities(CharacterUnit activeUnit)
     {
-        currentActiveUnit = activeUnit;
         ClearButtons();
 
-        if (activeUnit == null || !activeUnit.IsAlive || activeUnit.Data == null) return;
+        if (activeUnit == null || !activeUnit.IsAlive || activeUnit.Data == null ||
+            activeUnit.Data.Ability == null || abilityButtonsContainer == null || abilityButtonPrefab == null)
+            return;
 
-        var abilities = activeUnit.Data.Abilities;
-        for (int i = 0; i < abilities.Count; i++)
+        AbilityData ability = activeUnit.Data.Ability;
+        Button button = Instantiate(abilityButtonPrefab, abilityButtonsContainer);
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
         {
-            var ability = abilities[i];
-            var btn = Instantiate(abilityButtonPrefab, abilityButtonsContainer);
-
-            int index = i;
-            btn.onClick.AddListener(() => OnAbilityClicked(activeUnit, ability));
-            spawnedButtons.Add(btn);
+            string abilityName = !string.IsNullOrWhiteSpace(ability.AbilityName) ? ability.AbilityName : ability.name;
+            label.text = abilityName + "  " + ability.Cost.Total;
         }
+
+        button.interactable = activeCharacterController != null && activeCharacterController.IsMyTurn;
+        button.onClick.AddListener(() => OnAbilityClicked(activeUnit, ability));
+        spawnedButtons.Add(button);
     }
 
     private void OnAbilityClicked(CharacterUnit source, AbilityData ability)
     {
-        if (!activeCharacterController.IsMyTurn) return;
-
+        if (activeCharacterController == null || !activeCharacterController.IsMyTurn) return;
         skillController.SelectAbility(source, ability);
+    }
+
+    private void OnActiveCharacterChanged(CharacterUnit unit)
+    {
+        RefreshAbilities(unit);
     }
 
     private void ClearButtons()
     {
-        foreach (var btn in spawnedButtons)
-            if (btn != null) Destroy(btn.gameObject);
+        for (int i = spawnedButtons.Count - 1; i >= 0; i--)
+        {
+            if (spawnedButtons[i] != null)
+                Destroy(spawnedButtons[i].gameObject);
+        }
+
         spawnedButtons.Clear();
     }
 
     private void SubscribeToActiveUnit()
     {
+        if (activeCharacterController != null)
+        {
+            activeCharacterController.LocalActiveCharacterChanged -= OnActiveCharacterChanged;
+            activeCharacterController.LocalActiveCharacterChanged += OnActiveCharacterChanged;
+            RefreshAbilities(activeCharacterController.LocalActiveUnit);
+            return;
+        }
+
+        if (localBoard != null)
+        {
+            foreach (CharacterUnit unit in localBoard.Characters)
+            {
+                if (unit != null && unit.IsAlive)
+                {
+                    RefreshAbilities(unit);
+                    break;
+                }
+            }
+        }
     }
 }

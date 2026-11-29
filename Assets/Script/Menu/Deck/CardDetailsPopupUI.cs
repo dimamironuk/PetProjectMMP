@@ -37,7 +37,7 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
     [SerializeField] private Slider levelSlider;
     [SerializeField] private TMP_Text copiesProgressText;
 
-    [Header("Upgrade Cost (Token & Gold)")]
+    [Header("Upgrade Cost (Element Resource & Tickets)")]
     [SerializeField] private Image tokenCostIcon;
     [SerializeField] private TMP_Text tokenCostText;
     [SerializeField] private Image goldCostIcon;
@@ -74,6 +74,28 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
         TryAutoBindMissingReferences();
         BindButtons();
         HideImmediate();
+    }
+
+    private void OnEnable()
+    {
+        if (playerDataService != null)
+            playerDataService.DataChanged += HandlePlayerDataChanged;
+    }
+
+    private void OnDisable()
+    {
+        if (playerDataService != null)
+            playerDataService.DataChanged -= HandlePlayerDataChanged;
+    }
+
+    private void HandlePlayerDataChanged()
+    {
+        if (gameObject.activeInHierarchy && currentCard != null)
+        {
+            SetupOverview(currentCard);
+            SetupStats(currentCard);
+            SetupUpgradeProgress();
+        }
     }
 
     private void Start()
@@ -123,7 +145,7 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
         if (progressFillImage == null && levelSlider == null) Debug.LogWarning("[CardDetailsPopupUI] Both progressFillImage and levelSlider are unassigned in Inspector.", this);
         if (copiesProgressText == null) Debug.LogWarning("[CardDetailsPopupUI] copiesProgressText is unassigned in Inspector.", this);
         if (tokenCostText == null) Debug.LogWarning("[CardDetailsPopupUI] tokenCostText is unassigned in Inspector.", this);
-        if (goldCostText == null) Debug.LogWarning("[CardDetailsPopupUI] goldCostText is unassigned in Inspector.", this);
+        if (goldCostText == null) Debug.LogWarning("[CardDetailsPopupUI] ticketsCostText is unassigned in Inspector.", this);
         if (upgradeButton == null) Debug.LogWarning("[CardDetailsPopupUI] upgradeButton is unassigned in Inspector.", this);
         if (closeButton == null) Debug.LogWarning("[CardDetailsPopupUI] closeButton is unassigned in Inspector.", this);
     }
@@ -384,7 +406,10 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
             cardNameText.text = displayName;
 
         if (cardDescriptionText != null)
-            cardDescriptionText.text = BuildCardDescription(cardData, displayName);
+        {
+            int level = currentState != null ? Mathf.Max(1, currentState.Level) : 1;
+            cardDescriptionText.text = BuildCardDescription(cardData, displayName, level);
+        }
 
         if (cardIcon != null)
         {
@@ -400,28 +425,48 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
             rarityBannerImage.gameObject.SetActive(true);
     }
 
-    private static string BuildCardDescription(CardData cardData, string displayName)
+    private static string BuildCardDescription(CardData cardData, string displayName, int level)
     {
-        if (!string.IsNullOrWhiteSpace(cardData.Description))
-            return cardData.Description;
-
         if (cardData is CharacterCardData character)
         {
-            if (character.Abilities != null && character.Abilities.Count > 0 && character.Abilities[0] != null)
-            {
-                AbilityData primaryAbility = character.Abilities[0];
-                if (!string.IsNullOrWhiteSpace(primaryAbility.Description))
-                    return primaryAbility.Description;
+            System.Text.StringBuilder builder = new System.Text.StringBuilder();
 
-                string elementName = character.Element != null ? character.Element.elementName : "Neutral";
-                string abilityName = string.IsNullOrWhiteSpace(primaryAbility.AbilityName) ? primaryAbility.name : primaryAbility.AbilityName;
-                return $"{elementName} unit with {abilityName} (Cost: {cardData.Cost.Total}).";
+            string characterDescription = CompactText(character.Description, 105);
+            if (!string.IsNullOrWhiteSpace(characterDescription))
+                builder.Append(characterDescription);
+
+            AbilityData ability = character.Ability;
+            if (ability != null)
+            {
+                string effectSummary = CompactEffectSummary(ability, level);
+
+                if (builder.Length > 0)
+                    builder.Append("\n");
+
+                builder.Append("<b>")
+                    .Append(ability.AbilityName.ToUpperInvariant())
+                    .Append("</b>");
+
+                if (!string.IsNullOrWhiteSpace(effectSummary))
+                {
+                    builder.Append("\n").Append(effectSummary);
+                }
+                else
+                {
+                    string abilityDescription = CompactText(ability.Description, 115);
+                    if (!string.IsNullOrWhiteSpace(abilityDescription))
+                        builder.Append("\n").Append(abilityDescription);
+                }
             }
 
-            return character.Element != null
-                ? $"{character.Element.elementName} character card (Cost: {cardData.Cost.Total})."
-                : $"{displayName} character card (Cost: {cardData.Cost.Total}).";
+            if (builder.Length == 0)
+                builder.Append(displayName).Append(" character card.");
+
+            return builder.ToString();
         }
+
+        if (!string.IsNullOrWhiteSpace(cardData.Description))
+            return cardData.Description;
 
         if (cardData is ActionCardData actionCard)
         {
@@ -438,6 +483,49 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
         return $"{displayName} (Cost: {cardData.Cost.Total}).";
     }
 
+    private static string CompactEffectSummary(AbilityData ability, int level)
+    {
+        if (ability == null || ability.Effects == null || ability.Effects.Count == 0)
+            return string.Empty;
+
+        System.Text.StringBuilder builder = new System.Text.StringBuilder();
+
+        for (int i = 0; i < ability.Effects.Count; i++)
+        {
+            CardEffectData effect = ability.Effects[i];
+            if (effect == null)
+                continue;
+
+            string summary = effect.GetDescriptionAtLevel(level);
+            if (string.IsNullOrWhiteSpace(summary))
+                continue;
+
+            if (builder.Length > 0)
+                builder.Append("  •  ");
+
+            builder.Append(summary.Trim());
+        }
+
+        return builder.ToString();
+    }
+
+    private static string CompactText(string value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        string compact = System.Text.RegularExpressions.Regex.Replace(value.Trim(), @"\s+", " ");
+
+        if (compact.Length <= maxLength)
+            return compact;
+
+        int cutIndex = compact.LastIndexOf(' ', maxLength - 1);
+        if (cutIndex < maxLength / 2)
+            cutIndex = maxLength - 1;
+
+        return compact.Substring(0, cutIndex).TrimEnd(',', ';', ':', ' ') + "…";
+    }
+
     private void SetupStats(CardData cardData)
     {
         int level = currentState != null ? Mathf.Max(1, currentState.Level) : 1;
@@ -447,7 +535,7 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
             if (hpRoot != null) hpRoot.SetActive(true);
             if (hpText != null)
             {
-                int scaledHp = character.MaxHp + (level - 1) * 10;
+                int scaledHp = character.GetMaxHpAtLevel(level);
                 hpText.text = scaledHp.ToString();
             }
 
@@ -507,28 +595,34 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
     {
         bool isUnlocked = currentState != null;
         int level = isUnlocked ? Mathf.Max(1, currentState.Level) : 1;
-        int currentTokens = isUnlocked ? currentState.Copies : 0;
-        int currentGold = GetAvailableGold();
+        ElementData tokenElement = GetCardTokenElement(currentCard);
+        int currentTokens = tokenElement != null && playerDataService != null
+            ? playerDataService.GetElementResource(tokenElement)
+            : 0;
+        int currentTickets = playerDataService != null ? playerDataService.Tickets : 0;
 
         int requiredTokens = GetRequiredTokens(currentCard, level);
-        int requiredGold = GetRequiredGold(currentCard, level);
+        int requiredTickets = GetRequiredTickets(currentCard, level);
 
         if (currentLevelText != null) currentLevelText.text = $"LV. {level}";
         if (nextLevelText != null) nextLevelText.text = $"LV. {level + 1}";
 
-        float progress = requiredTokens > 0 ? Mathf.Clamp01((float)currentTokens / requiredTokens) : 0f;
+        float progress = requiredTokens > 0
+            ? Mathf.Clamp01((float)currentTokens / requiredTokens)
+            : (isUnlocked ? 1f : 0f);
+
         if (progressFillImage != null) progressFillImage.fillAmount = progress;
         if (levelSlider != null) levelSlider.value = progress;
         if (copiesProgressText != null) copiesProgressText.text = $"{currentTokens}/{requiredTokens}";
 
-        ElementData tokenElement = GetCardTokenElement(currentCard);
-        if (tokenCostIcon != null && tokenElement != null && tokenElement.elementIcon != null)
+        if (tokenCostIcon != null)
         {
-            tokenCostIcon.sprite = tokenElement.elementIcon;
+            tokenCostIcon.sprite = tokenElement != null ? tokenElement.elementIcon : null;
+            tokenCostIcon.enabled = tokenElement != null && tokenElement.elementIcon != null;
         }
 
-        bool hasEnoughTokens = isUnlocked && currentTokens >= requiredTokens;
-        bool hasEnoughGold = isUnlocked && currentGold >= requiredGold;
+        bool hasEnoughTokens = requiredTokens == 0 || (isUnlocked && currentTokens >= requiredTokens);
+        bool hasEnoughTickets = isUnlocked && currentTickets >= requiredTickets;
 
         if (tokenCostText != null)
         {
@@ -538,50 +632,31 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
 
         if (goldCostText != null)
         {
-            goldCostText.text = requiredGold.ToString();
-            goldCostText.color = hasEnoughGold ? affordableTextColor : insufficientTextColor;
+            goldCostText.text = requiredTickets.ToString();
+            goldCostText.color = hasEnoughTickets ? affordableTextColor : insufficientTextColor;
         }
 
         if (upgradeButton != null)
-        {
-            upgradeButton.interactable = hasEnoughTokens && hasEnoughGold;
-        }
-    }
-
-    private int GetAvailableGold()
-    {
-        if (playerDataService != null && playerDataService.Coins > 0)
-            return playerDataService.Coins;
-
-        return inventoryService?.SaveDataRef?.Gold ?? 0;
+            upgradeButton.interactable = isUnlocked && hasEnoughTokens && hasEnoughTickets;
     }
 
     private void OnUpgradeClicked()
     {
-        if (currentState == null || currentCard == null || inventoryService?.SaveDataRef == null) return;
-
-        int level = Mathf.Max(1, currentState.Level);
-        int requiredTokens = GetRequiredTokens(currentCard, level);
-        int requiredGold = GetRequiredGold(currentCard, level);
-        int availableGold = GetAvailableGold();
-
-        if (currentState.Copies < requiredTokens || availableGold < requiredGold)
+        if (currentState == null || currentCard == null || inventoryService?.SaveDataRef == null || playerDataService == null)
             return;
 
-        currentState.Copies -= requiredTokens;
-        if (playerDataService != null && playerDataService.Coins >= requiredGold)
-        {
-            playerDataService.AddCoins(-requiredGold);
-        }
-        else
-        {
-            inventoryService.SaveDataRef.Gold = Mathf.Max(0, inventoryService.SaveDataRef.Gold - requiredGold);
-        }
+        int level = Mathf.Max(1, currentState.Level);
+        ElementData tokenElement = GetCardTokenElement(currentCard);
+        int requiredTokens = GetRequiredTokens(currentCard, level);
+        int requiredTickets = GetRequiredTickets(currentCard, level);
+
+        if (!playerDataService.TrySpendUpgradeResources(tokenElement, requiredTokens, requiredTickets))
+            return;
 
         currentState.Level = level + 1;
-
         inventoryService.NotifyInventoryChanged();
 
+        SetupOverview(currentCard);
         SetupStats(currentCard);
         SetupUpgradeProgress();
 
@@ -596,28 +671,28 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
 
     private static int GetRequiredTokens(CardData cardData, int level)
     {
-        if (cardData != null && cardData.Cost.elementAmount > 0)
-            return cardData.Cost.elementAmount * level;
+        if (GetCardTokenElement(cardData) == null) return 0;
 
-        return level * 5;
+        int baseAmount = cardData != null && cardData.Cost.elementAmount > 0
+            ? cardData.Cost.elementAmount
+            : 1;
+
+        return Mathf.Max(1, baseAmount) * Mathf.Max(1, level);
     }
 
-    private static int GetRequiredGold(CardData cardData, int level)
+    private static int GetRequiredTickets(CardData cardData, int level)
     {
         if (cardData != null && cardData.Cost.genericAmount > 0)
-            return cardData.Cost.genericAmount * level;
+            return cardData.Cost.genericAmount * Mathf.Max(1, level);
 
-        return level * 100;
+        return Mathf.Max(1, level) * 100;
     }
 
     private static ElementData GetCardTokenElement(CardData cardData)
     {
-        if (cardData != null && cardData.Cost.element != null)
-            return cardData.Cost.element;
-
         if (cardData is CharacterCardData character)
             return character.Element;
 
-        return null;
+        return cardData != null ? cardData.Cost.element : null;
     }
 }

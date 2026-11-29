@@ -7,39 +7,17 @@ using UnityEngine.UI;
 
 public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
 {
-    [Header("Animation Container")]
     [SerializeField] private RectTransform visualContainer;
     [SerializeField] private CanvasGroup canvasGroup;
-
-    [Header("Core UI Elements")]
-    [SerializeField] private TMP_Text nameText;
     [SerializeField] private Image cardIcon;
+    [SerializeField] private TMP_Text levelText;
     [SerializeField] private Button actionButton;
 
-    [Header("Dynamic Element Cost (Tokens)")]
-    [SerializeField] private GameObject elementCostRoot;
-    [SerializeField] private Image elementCostIcon;
-    [SerializeField] private TMP_Text elementCostText;
-    [SerializeField] private GameObject genericCostRoot;
-    [SerializeField] private TMP_Text genericCostText;
-    [SerializeField] private TMP_Text simpleCostText;
-
-    [Header("Character Stats")]
-    [SerializeField] private GameObject hpRoot;
-    [SerializeField] private TMP_Text hpText;
-
-    [Header("Collection & Lock State")]
-    [SerializeField] private TMP_Text levelText;
-    [SerializeField] private Slider copiesProgressSlider;
-    [SerializeField] private Image copiesProgressBar;
-    [SerializeField] private TMP_Text copiesText;
-    [SerializeField] private GameObject lockOverlay;
-
-    [SerializeField] private float selectedScale = 1.07f;
-    [SerializeField] private float selectedLift = 9f;
-    [SerializeField] private float hoverScale = 1.035f;
-    [SerializeField] private float hoverLift = 4f;
-    [SerializeField] private float stateDuration = 0.16f;
+    private const float SelectedScale = 1.07f;
+    private const float SelectedLift = 9f;
+    private const float HoverScale = 1.035f;
+    private const float HoverLift = 4f;
+    private const float StateDuration = 0.16f;
 
     private RectTransform visualRect;
     private Vector2 restingAnchoredPosition;
@@ -60,14 +38,14 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private void Awake()
     {
+        ResolveReferences();
         ResolveVisualContainer();
         CaptureRestingVisualTransform();
-        if (canvasGroup == null)
-            canvasGroup = GetComponent<CanvasGroup>();
     }
 
     private void OnEnable()
     {
+        ResolveReferences();
         ResolveVisualContainer();
         CaptureRestingVisualTransform();
     }
@@ -82,11 +60,13 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         KillAllItemTweens();
     }
 
-    public void Setup(CardData cardData, UserCardState state, int reqCopies, Action<CardUIItem> onClick)
+    public void Setup(CardData cardData, UserCardState state, int ignoredRequiredCopies, Action<CardUIItem> onClick)
     {
+        ResolveReferences();
         ResolveVisualContainer();
         CaptureRestingVisualTransform();
         ResetVisualState();
+        HideLegacyElements();
 
         CardData = cardData;
         IsUnlocked = state != null;
@@ -94,65 +74,91 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
         if (cardData == null)
         {
-            Debug.LogWarning("[CardUIItem] Setup called with null CardData.", this);
+            if (cardIcon != null)
+            {
+                cardIcon.sprite = null;
+                cardIcon.enabled = false;
+            }
+
+            if (levelText != null)
+                levelText.gameObject.SetActive(false);
+
+            BindButton(onClick);
             return;
         }
-
-        if (nameText != null)
-            nameText.text = string.IsNullOrEmpty(cardData.CardName) ? cardData.name : cardData.CardName;
 
         if (cardIcon != null)
         {
             cardIcon.sprite = cardData.Icon;
             cardIcon.enabled = cardData.Icon != null;
-            cardIcon.color = IsUnlocked ? Color.white : new Color(0.25f, 0.25f, 0.25f, 1f);
+            cardIcon.color = Color.white;
         }
-        else
+
+        int level = state != null ? Mathf.Max(1, state.Level) : 1;
+        if (levelText != null)
         {
-            Debug.LogWarning("[CardUIItem] cardIcon is unassigned in Inspector.", this);
+            levelText.gameObject.SetActive(true);
+            levelText.text = $"LVL {level}";
         }
 
-        SetupCost(cardData);
-        SetupHp(cardData as CharacterCardData);
+        BindButton(onClick);
+    }
 
-        if (lockOverlay != null)
-            lockOverlay.SetActive(!IsUnlocked);
+    private void ResolveReferences()
+    {
+        if (cardIcon == null)
+            cardIcon = FindChildComponent<Image>("CardIcon");
 
-        if (levelText != null) levelText.gameObject.SetActive(IsUnlocked);
-        if (copiesProgressSlider != null) copiesProgressSlider.gameObject.SetActive(IsUnlocked);
-        if (copiesProgressBar != null) copiesProgressBar.gameObject.SetActive(IsUnlocked);
-        if (copiesText != null) copiesText.gameObject.SetActive(IsUnlocked);
-
-        if (IsUnlocked)
-        {
-            int level = Mathf.Max(1, state.Level);
-            if (levelText != null)
-                levelText.text = $"LVL {level}";
-
-            float progressFraction = reqCopies > 0 ? Mathf.Clamp01((float)state.Copies / reqCopies) : 0f;
-
-            if (copiesProgressSlider != null)
-                copiesProgressSlider.value = progressFraction;
-
-            if (copiesProgressBar != null)
-                copiesProgressBar.fillAmount = progressFraction;
-
-            if (copiesText != null)
-                copiesText.text = $"{state.Copies}/{reqCopies}";
-        }
+        if (levelText == null)
+            levelText = FindChildComponent<TMP_Text>("LevelText");
 
         if (actionButton == null)
             actionButton = GetComponent<Button>();
 
-        if (actionButton != null)
+        if (canvasGroup == null)
+            canvasGroup = GetComponent<CanvasGroup>();
+    }
+
+    private void BindButton(Action<CardUIItem> onClick)
+    {
+        if (actionButton == null)
+            return;
+
+        actionButton.onClick.RemoveAllListeners();
+        if (onClick != null)
+            actionButton.onClick.AddListener(() => onClick.Invoke(this));
+    }
+
+    private void HideLegacyElements()
+    {
+        SetChildActive("CopiesBar", false);
+        SetChildActive("LockOverlay", false);
+    }
+
+    private void SetChildActive(string childName, bool active)
+    {
+        Transform[] children = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
         {
-            actionButton.onClick.RemoveAllListeners();
-            actionButton.onClick.AddListener(() => onClick?.Invoke(this));
+            if (children[i] != transform && string.Equals(children[i].name, childName, StringComparison.OrdinalIgnoreCase))
+                children[i].gameObject.SetActive(active);
         }
-        else
+    }
+
+    private T FindChildComponent<T>(string childName) where T : Component
+    {
+        Transform[] children = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
         {
-            Debug.LogWarning("[CardUIItem] actionButton is unassigned in Inspector and no Button component was found.", this);
+            if (children[i] != transform && string.Equals(children[i].name, childName, StringComparison.OrdinalIgnoreCase))
+            {
+                T component = children[i].GetComponent<T>();
+                if (component != null)
+                    return component;
+            }
         }
+
+        return null;
     }
 
     private void ResolveVisualContainer()
@@ -162,34 +168,29 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         {
             visualRect = null;
             visualIsRoot = false;
+            canAnimatePosition = false;
             return;
         }
 
-        if (visualContainer != null)
+        if (visualContainer == null)
         {
-            visualRect = visualContainer;
-            visualIsRoot = visualRect == rootRect;
-            canAnimatePosition = !visualIsRoot && visualRect.parent != null && visualRect.parent.GetComponent<LayoutGroup>() == null;
-            return;
-        }
-
-        Transform[] children = GetComponentsInChildren<Transform>(true);
-        for (int i = 0; i < children.Length; i++)
-        {
-            if (children[i] == transform) continue;
-            string childName = children[i].name;
-            if (childName.Equals("VisualContainer", StringComparison.OrdinalIgnoreCase) ||
-                childName.Equals("CardVisual", StringComparison.OrdinalIgnoreCase) ||
-                childName.Equals("CardContent", StringComparison.OrdinalIgnoreCase))
+            Transform[] children = GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < children.Length; i++)
             {
-                visualContainer = children[i] as RectTransform;
-                if (visualContainer != null)
-                    break;
+                if (children[i] == transform)
+                    continue;
+
+                string childName = children[i].name;
+                if (childName.Equals("VisualContainer", StringComparison.OrdinalIgnoreCase) ||
+                    childName.Equals("CardVisual", StringComparison.OrdinalIgnoreCase) ||
+                    childName.Equals("CardContent", StringComparison.OrdinalIgnoreCase))
+                {
+                    visualContainer = children[i] as RectTransform;
+                    if (visualContainer != null)
+                        break;
+                }
             }
         }
-
-        if (visualContainer == null && cardIcon != null && cardIcon.rectTransform != rootRect)
-            visualContainer = cardIcon.rectTransform;
 
         if (visualContainer == null)
             visualContainer = rootRect;
@@ -197,11 +198,13 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         visualRect = visualContainer;
         visualIsRoot = visualRect == rootRect;
         canAnimatePosition = !visualIsRoot && visualRect.parent != null && visualRect.parent.GetComponent<LayoutGroup>() == null;
+        restingTransformCached = false;
     }
 
     private void CaptureRestingVisualTransform()
     {
-        if (restingTransformCached || visualRect == null) return;
+        if (restingTransformCached || visualRect == null)
+            return;
 
         restingAnchoredPosition = visualIsRoot ? Vector2.zero : visualRect.anchoredPosition;
         restingScale = visualRect.localScale;
@@ -225,7 +228,6 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private void ResetVisualState()
     {
         KillAllItemTweens();
-
         isSelected = false;
         isHovered = false;
         isPressed = false;
@@ -255,7 +257,8 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     public void PlaySpawnAnimation(float delay = 0f)
     {
-        if (visualRect == null) return;
+        if (visualRect == null)
+            return;
 
         ResetVisualState();
         visualRect.localScale = restingScale * 0.9f;
@@ -267,6 +270,7 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         sequence.Join(visualRect.DOScale(restingScale, 0.22f).SetEase(Ease.OutBack));
         if (canvasGroup != null)
             sequence.Join(canvasGroup.DOFade(1f, 0.18f));
+
         visualTween = sequence;
     }
 
@@ -310,7 +314,8 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private void AnimateVisualState()
     {
-        if (visualRect == null) return;
+        if (visualRect == null)
+            return;
 
         visualTween?.Kill(false);
         visualTween = null;
@@ -318,17 +323,17 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         if (!visualIsRoot)
             visualRect.DOKill(false);
 
-        float targetScale = isPressed ? 0.97f : isSelected ? selectedScale : isHovered ? hoverScale : 1f;
-        float targetLift = !canAnimatePosition ? 0f : isSelected ? selectedLift : isHovered ? hoverLift : 0f;
+        float targetScale = isPressed ? 0.97f : isSelected ? SelectedScale : isHovered ? HoverScale : 1f;
+        float targetLift = !canAnimatePosition ? 0f : isSelected ? SelectedLift : isHovered ? HoverLift : 0f;
         Vector3 targetScaleVector = restingScale * targetScale;
 
         Sequence sequence = DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
-        sequence.Join(visualRect.DOScale(targetScaleVector, stateDuration).SetEase(Ease.OutCubic));
+        sequence.Join(visualRect.DOScale(targetScaleVector, StateDuration).SetEase(Ease.OutCubic));
 
         if (canAnimatePosition)
         {
             Vector2 targetPosition = restingAnchoredPosition + Vector2.up * targetLift;
-            sequence.Join(visualRect.DOAnchorPos(targetPosition, stateDuration).SetEase(Ease.OutCubic));
+            sequence.Join(visualRect.DOAnchorPos(targetPosition, StateDuration).SetEase(Ease.OutCubic));
         }
 
         visualTween = sequence;
@@ -336,7 +341,8 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     public void AnimateSpawn(Vector3 startWorldPosition)
     {
-        if (visualRect == null) return;
+        if (visualRect == null)
+            return;
 
         ResetVisualState();
         if (canAnimatePosition)
@@ -355,44 +361,5 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             sequence.Join(visualRect.DOAnchorPos(restingAnchoredPosition, 0.35f).SetEase(Ease.OutCubic));
 
         visualTween = sequence;
-    }
-
-    private void SetupCost(CardData cardData)
-    {
-        if (cardData == null) return;
-
-        CardCost cost = cardData.Cost;
-
-        bool hasElement = cost.elementAmount > 0;
-        bool hasGeneric = cost.genericAmount > 0;
-
-        SetActive(elementCostRoot, hasElement);
-        SetActive(genericCostRoot, hasGeneric);
-
-        if (hasElement)
-        {
-            if (elementCostText != null) elementCostText.text = cost.elementAmount.ToString();
-            if (elementCostIcon != null && cost.element != null)
-                elementCostIcon.sprite = cost.element.elementIcon;
-        }
-
-        if (hasGeneric && genericCostText != null)
-            genericCostText.text = cost.genericAmount.ToString();
-
-        if (simpleCostText != null)
-            simpleCostText.text = (cost.elementAmount + cost.genericAmount).ToString();
-    }
-
-    private void SetupHp(CharacterCardData character)
-    {
-        SetActive(hpRoot, character != null);
-        if (character != null && hpText != null)
-            hpText.text = character.MaxHp.ToString();
-    }
-
-    private static void SetActive(GameObject target, bool value)
-    {
-        if (target != null)
-            target.SetActive(value);
     }
 }

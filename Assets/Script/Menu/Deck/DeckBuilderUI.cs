@@ -17,6 +17,8 @@ public class DeckBuilderUI : MonoBehaviour
     [Header("Top Deck UI")]
     [SerializeField] private TMP_Text deckNameText;
     [SerializeField] private List<Button> deckSelectButtons;
+    [SerializeField] private Sprite activeDeckButtonSprite;
+    [SerializeField] private Sprite inactiveDeckButtonSprite;
     [SerializeField] private Button leftDeckArrowButton;
     [SerializeField] private Button rightDeckArrowButton;
     [SerializeField] private List<DeckSlotUI> characterDeckSlots;
@@ -473,33 +475,97 @@ public class DeckBuilderUI : MonoBehaviour
 
     private void RefreshDeckHeader()
     {
-        if (inventoryService?.SaveDataRef == null) return;
+        if (deckBuildingService == null || inventoryService?.SaveDataRef == null)
+            return;
 
-        int selectedIndex = inventoryService.SaveDataRef.SelectedDeckIndex;
+        int selectedIndex = deckBuildingService.SelectedDeckIndex;
+        PlayerDeck selectedDeck = deckBuildingService.GetDeck(selectedIndex);
+        string deckLabel = selectedDeck != null && !string.IsNullOrWhiteSpace(selectedDeck.DeckName)
+            ? selectedDeck.DeckName
+            : $"DECK {selectedIndex + 1}";
+
         if (deckNameText != null)
         {
-            deckNameText.text = $"DECK {selectedIndex + 1}";
+            deckNameText.text = deckLabel;
             deckNameText.transform.DOKill();
             deckNameText.transform.localScale = Vector3.one;
             deckNameText.transform.DOPunchScale(Vector3.one * 0.045f, 0.24f, 5, 0.65f).SetUpdate(true);
         }
 
-        if (deckSelectButtons != null)
+        if (deckSelectButtons == null)
+            return;
+
+        for (int i = 0; i < deckSelectButtons.Count; i++)
         {
-            for (int i = 0; i < deckSelectButtons.Count; i++)
-            {
-                if (deckSelectButtons[i] != null)
-                    deckSelectButtons[i].interactable = i != selectedIndex;
-            }
+            Button button = deckSelectButtons[i];
+            if (button == null)
+                continue;
+
+            ApplyDeckButtonVisual(button, i == selectedIndex);
         }
+    }
+
+    private void ApplyDeckButtonVisual(Button button, bool isActive)
+    {
+        if (button == null)
+            return;
+
+        button.interactable = true;
+        button.transition = Selectable.Transition.None;
+
+        Image background = button.targetGraphic as Image;
+        if (background == null)
+            background = button.GetComponent<Image>();
+
+        if (background == null)
+            background = button.GetComponentInChildren<Image>(true);
+
+        Sprite stateSprite = isActive ? activeDeckButtonSprite : inactiveDeckButtonSprite;
+        if (background != null && stateSprite != null)
+        {
+            background.sprite = stateSprite;
+            background.color = Color.white;
+            background.enabled = true;
+        }
+        else if (background != null)
+        {
+            background.color = isActive
+                ? new Color(1f, 0.88f, 0.72f, 1f)
+                : new Color(0.72f, 0.62f, 0.53f, 1f);
+        }
+
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = Color.white;
+        colors.selectedColor = Color.white;
+        colors.disabledColor = Color.white;
+        button.colors = colors;
     }
 
     private void RefreshTopDeckSlots()
     {
-        if (deckBuildingService == null || catalog == null) return;
+        if (deckBuildingService == null)
+        {
+            ClearDeckSlots();
+            return;
+        }
+
+        if (catalog == null || catalog.AllCards == null || catalog.AllCards.Count == 0)
+            catalog = CardCatalog.ResolveOrFallback(catalog, nameof(DeckBuilderUI));
+
+        if (catalog == null)
+        {
+            ClearDeckSlots();
+            return;
+        }
 
         PlayerDeck currentDeck = deckBuildingService.CurrentDeck;
-        if (currentDeck == null) return;
+        if (currentDeck == null)
+        {
+            ClearDeckSlots();
+            return;
+        }
 
         if (characterDeckSlots != null)
         {
@@ -509,7 +575,10 @@ public class DeckBuilderUI : MonoBehaviour
 
                 if (i < currentDeck.CharacterCardIds.Count)
                 {
-                    CardData cardData = catalog.GetById(currentDeck.CharacterCardIds[i]);
+                    string savedId = currentDeck.CharacterCardIds[i];
+                    CardData cardData = deckBuildingService.ResolveCard(savedId);
+                    if (cardData == null)
+                        Debug.LogWarning($"[DeckBuilderUI] Deck {deckBuildingService.SelectedDeckIndex + 1} character ID '{savedId}' is still saved but is not mapped to a card in CardCatalog.", this);
                     characterDeckSlots[i].Setup(cardData, OnSlotClicked);
                     characterDeckSlots[i].PlayUpdateAnimation();
                 }
@@ -529,7 +598,10 @@ public class DeckBuilderUI : MonoBehaviour
 
                 if (i < currentDeck.SupportCardIds.Count)
                 {
-                    CardData cardData = catalog.GetById(currentDeck.SupportCardIds[i]);
+                    string savedId = currentDeck.SupportCardIds[i];
+                    CardData cardData = deckBuildingService.ResolveCard(savedId);
+                    if (cardData == null)
+                        Debug.LogWarning($"[DeckBuilderUI] Deck {deckBuildingService.SelectedDeckIndex + 1} support ID '{savedId}' is still saved but is not mapped to a card in CardCatalog.", this);
                     supportDeckSlots[i].Setup(cardData, OnSlotClicked);
                     supportDeckSlots[i].PlayUpdateAnimation();
                 }
@@ -538,6 +610,27 @@ public class DeckBuilderUI : MonoBehaviour
                     supportDeckSlots[i].Setup(null, OnSlotClicked);
                     supportDeckSlots[i].PlayUpdateAnimation();
                 }
+            }
+        }
+    }
+
+    private void ClearDeckSlots()
+    {
+        if (characterDeckSlots != null)
+        {
+            for (int i = 0; i < characterDeckSlots.Count; i++)
+            {
+                if (characterDeckSlots[i] != null)
+                    characterDeckSlots[i].Setup(null, OnSlotClicked);
+            }
+        }
+
+        if (supportDeckSlots != null)
+        {
+            for (int i = 0; i < supportDeckSlots.Count; i++)
+            {
+                if (supportDeckSlots[i] != null)
+                    supportDeckSlots[i].Setup(null, OnSlotClicked);
             }
         }
     }
@@ -784,15 +877,7 @@ public class DeckBuilderUI : MonoBehaviour
 
     private bool CanUseCard(CardData cardData)
     {
-        if (deckBuildingService == null || cardData == null) return false;
-
-        PlayerDeck deck = deckBuildingService.CurrentDeck;
-        if (deck == null) return false;
-
-        if (cardData is CharacterCardData)
-            return deck.CharacterCardIds.Count < DeckBuildingService.MAX_CHARACTERS;
-
-        return deck.SupportCardIds.Count < DeckBuildingService.MAX_SUPPORT_CARDS;
+        return deckBuildingService != null && deckBuildingService.CanAddCardToCurrentDeck(cardData);
     }
 
     private void HandleUseAction(CardData cardData, bool wasEquipped)

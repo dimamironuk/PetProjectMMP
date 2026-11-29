@@ -9,14 +9,31 @@ public class DeckManager : MonoBehaviour, IDeck
     private readonly List<CardData> discardPile = new();
     private System.Random rng;
 
-    private void Awake() => Initialize(System.Environment.TickCount);
+    private void Awake()
+    {
+        Initialize(System.Environment.TickCount);
+    }
 
     public void Initialize(int seed)
     {
-        rng = new System.Random(seed);
+        InitializeFromCards(initialDeck, seed);
+    }
+
+    public void InitializeFromCards(IReadOnlyList<CardData> cards, int seed = 0)
+    {
+        rng = new System.Random(seed == 0 ? System.Environment.TickCount : seed);
         drawPile.Clear();
         discardPile.Clear();
-        drawPile.AddRange(initialDeck);
+
+        IReadOnlyList<CardData> source = cards != null && cards.Count > 0 ? cards : initialDeck;
+        if (source != null)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                if (source[i] != null) drawPile.Add(source[i]);
+            }
+        }
+
         Shuffle(drawPile);
     }
 
@@ -30,8 +47,8 @@ public class DeckManager : MonoBehaviour, IDeck
             Shuffle(drawPile);
         }
 
-        int last = drawPile.Count - 1;  
-        var card = drawPile[last];
+        int last = drawPile.Count - 1;
+        CardData card = drawPile[last];
         drawPile.RemoveAt(last);
         return card;
     }
@@ -41,8 +58,14 @@ public class DeckManager : MonoBehaviour, IDeck
         if (card != null) discardPile.Add(card);
     }
 
-    private void Shuffle(List<CardData> list)   
+    public int DrawPileCount => drawPile.Count;
+    public int DiscardPileCount => discardPile.Count;
+    public int TotalCards => drawPile.Count + discardPile.Count;
+
+    private void Shuffle(List<CardData> list)
     {
+        if (rng == null) rng = new System.Random(System.Environment.TickCount);
+
         for (int i = list.Count - 1; i > 0; i--)
         {
             int j = rng.Next(i + 1);

@@ -8,10 +8,19 @@ public class PassiveCardHandler : CardPlayHandler<PassiveCardData>
     }
 
     protected override bool CanPlayCard(PassiveCardData card, PlayTarget target)
-        => target.Unit != null &&
-           target.Unit.CanAttachPassive &&
-           board.HasUnit(target.Unit);
+    {
+        return card != null && target.Unit != null && target.Unit.IsAlive &&
+               target.Unit.CanAttachPassiveCard(card) && board != null && board.HasUnit(target.Unit);
+    }
 
     protected override void PlayCard(PassiveCardData card, PlayTarget target)
-        => target.Unit.TryAttachPassive(card);
+    {
+        ApplyNetworked(card, target.Unit);
+    }
+
+    public static void ApplyNetworked(PassiveCardData card, CharacterUnit target)
+    {
+        if (card == null || target == null || !target.IsAlive) return;
+        target.TryAttachPassive(card);
+    }
 }

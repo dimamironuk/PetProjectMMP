@@ -6,17 +6,20 @@ public enum CardTargetType
     SingleAlly,
     AllAllies,
     SingleEnemy,
-    AllEnemies
+    AllEnemies,
+    NoTarget,
+    Self,
+    ActiveAlly
 }
 
 [CreateAssetMenu(fileName = "NewActionCard", menuName = "CyberCardGame/Cards/Action Card")]
 public class ActionCardData : CardData
 {
     [SerializeField] private CardTargetType targetType = CardTargetType.SingleAlly;
-    [SerializeField] private List<ReactionEffect> effects = new();
+    [SerializeField] private List<CardEffectData> effects = new();
 
     public CardTargetType TargetType => targetType;
-    public IReadOnlyList<ReactionEffect> Effects => effects;
+    public IReadOnlyList<CardEffectData> Effects => effects;
     public bool HasDamageEffect => effects != null && HasDamage(effects);
 
     public float GetDamageAtLevel(int level)
@@ -26,7 +29,7 @@ public class ActionCardData : CardData
         float damage = 0f;
         for (int i = 0; i < effects.Count; i++)
         {
-            ReactionEffect effect = effects[i];
+            CardEffectData effect = effects[i];
             if (effect != null && effect.IsDamageEffect)
                 damage += effect.GetDamageAmount();
         }
@@ -34,7 +37,7 @@ public class ActionCardData : CardData
         return Mathf.Max(0f, damage);
     }
 
-    private static bool HasDamage(IReadOnlyList<ReactionEffect> source)
+    private static bool HasDamage(IReadOnlyList<CardEffectData> source)
     {
         for (int i = 0; i < source.Count; i++)
         {

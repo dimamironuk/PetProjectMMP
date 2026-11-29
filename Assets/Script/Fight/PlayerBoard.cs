@@ -54,8 +54,8 @@ public class PlayerBoard : MonoBehaviour, IBoard
         }
     }
 
-    public bool TryDeploy(CharacterCardData data)
-        => TryGetFreeSlot(out var slot) && slot.Place(data) != null;
+    public bool TryDeploy(CharacterCardData data, int level = 1)
+        => TryGetFreeSlot(out var slot) && slot.Place(data, level) != null;
 
     public bool HasSlot(CharacterSlot slot)
     {

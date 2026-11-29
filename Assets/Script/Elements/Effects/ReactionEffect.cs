@@ -1,49 +1,29 @@
 using UnityEngine;
 
-public abstract class ReactionEffect : ScriptableObject
+public abstract class ReactionEffect : CardEffectData
 {
-    public virtual bool IsDamageEffect => false;
-    public virtual float GetDamageAmount() => 0f;
-    public abstract void Apply(in ReactionContext ctx);
 }
 
 [CreateAssetMenu(fileName = "DamageEffect", menuName = "CyberCardGame/Effects/Damage")]
 public class DamageEffect : ReactionEffect
 {
-    [SerializeField] private float damageAmount = 25f;
+    [SerializeField, Min(0f)] private float damageAmount = 2f;
 
     public float DamageAmount => damageAmount;
     public override bool IsDamageEffect => true;
     public override float GetDamageAmount() => damageAmount;
+    public override float GetDamageAmountAtLevel(int level) => ScalePower(damageAmount, level);
+    public override string GetDescriptionAtLevel(int level) => $"Deals {ScalePower(damageAmount, level):0.##} damage.";
 
-    public override void Apply(in ReactionContext ctx)
+    public override void Apply(in CardEffectContext context)
     {
-        if (ctx.Target != null && ctx.Target.TryGetComponent<IDamageable>(out var damageable))
-            damageable.TakeDamage(damageAmount);
-    }
-}
+        if (context.TargetUnit == null || !context.TargetUnit.IsAlive) return;
 
-[CreateAssetMenu(fileName = "SlowEffect", menuName = "CyberCardGame/Effects/Slow")]
-public class SlowEffect : ReactionEffect
-{
-    [SerializeField, Range(0.1f, 0.9f)] private float slowPercent = 0.5f;
-    [SerializeField] private float duration = 3f;
+        float scaledDamage = ScalePower(damageAmount, context.AbilityLevel);
+        float amount = context.SourceUnit != null
+            ? context.SourceUnit.CalculateOutgoingDamage(scaledDamage)
+            : scaledDamage;
 
-    public override void Apply(in ReactionContext ctx)
-    {
-        if (ctx.Target != null && ctx.Target.TryGetComponent<ISlowable>(out var slowable))
-            slowable.ApplySlow(slowPercent, duration);
-    }
-}
-
-[CreateAssetMenu(fileName = "KnockbackEffect", menuName = "CyberCardGame/Effects/Knockback")]
-public class KnockbackEffect : ReactionEffect
-{
-    [SerializeField] private float distance = 2f;
-
-    public override void Apply(in ReactionContext ctx)
-    {
-        if (ctx.Target != null && ctx.Target.TryGetComponent<IKnockbackable>(out var knockbackable))
-            knockbackable.Knockback(ctx.Direction, distance);
+        context.TargetUnit.TakeDamage(amount, context.SourceUnit);
     }
 }

@@ -14,7 +14,7 @@ public class CharacterSlot : MonoBehaviour
     public CharacterUnit Unit { get; private set; }
     public bool IsEmpty => Unit == null || !Unit.IsAlive;
 
-    public CharacterUnit Place(CharacterCardData data)
+    public CharacterUnit Place(CharacterCardData data, int level = 1)
     {
         if (!IsEmpty) return null;
         if (unitPrefab == null || data == null) return null;
@@ -22,7 +22,7 @@ public class CharacterSlot : MonoBehaviour
         ClearUnit(true);
 
         Unit = container.InstantiatePrefabForComponent<CharacterUnit>(unitPrefab, transform);
-        Unit.Initialize(data);
+        Unit.Initialize(data, level);
         Unit.Died += OnUnitDied;
         return Unit;
     }

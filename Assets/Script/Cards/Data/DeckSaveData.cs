@@ -20,10 +20,18 @@ public class PlayerDeck
 }
 
 [Serializable]
+public class ElementResourceState
+{
+    public string ElementId;
+    public int Amount;
+}
+
+[Serializable]
 public class UserInventorySaveData
 {
     public List<UserCardState> OwnedCards = new List<UserCardState>();
     public List<PlayerDeck> Decks = new List<PlayerDeck>();
+    public List<ElementResourceState> ElementResources = new List<ElementResourceState>();
     public int SelectedDeckIndex = 0;
     public int Gold = 0;
 }

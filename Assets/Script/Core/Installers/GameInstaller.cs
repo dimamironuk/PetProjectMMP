@@ -10,7 +10,6 @@ public static class BoardIds
 public class GameInstaller : MonoInstaller
 {
     [SerializeField] private MatchNetworkController matchNetworkController;
-    [SerializeField] private ReactionDatabase reactionDatabase;
     [SerializeField] private TokenSettings tokenSettings;
     [SerializeField] private CardCatalog cardCatalog;
     [SerializeField] private DeckManager deckManager;
@@ -24,7 +23,6 @@ public class GameInstaller : MonoInstaller
         CardCatalog resolvedCatalog = ResolveCardCatalog();
 
         Container.Bind<MatchNetworkController>().FromInstance(matchNetworkController).AsSingle();
-        Container.Bind<ReactionDatabase>().FromInstance(reactionDatabase);
         Container.Bind<TokenSettings>().FromInstance(tokenSettings);
         Container.Bind<CardCatalog>().FromInstance(resolvedCatalog);
 

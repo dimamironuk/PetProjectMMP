@@ -1,5 +1,6 @@
 using Fusion;
 using System;
+using UnityEngine;
 
 public class NetworkPlayerState : NetworkBehaviour
 {
@@ -11,6 +12,7 @@ public class NetworkPlayerState : NetworkBehaviour
     [Networked] public NetworkString<_32> Nickname { get; set; }
     [Networked] public int Trophies { get; set; }
     [Networked, Capacity(3)] public NetworkArray<int> Squad => default;
+    [Networked, Capacity(3)] public NetworkArray<int> SquadLevels => default;
     [Networked] public NetworkBool IsReady { get; set; }
     [Networked] public NetworkBool IsEnergyConfirmed { get; set; }
     [Networked] public NetworkBool IsMyTurn { get; set; }
@@ -43,33 +45,38 @@ public class NetworkPlayerState : NetworkBehaviour
 
     public void Initialize(string nick, int trophies, int[] squadData)
     {
+        Initialize(nick, trophies, squadData, null);
+    }
+
+    public void Initialize(string nick, int trophies, int[] squadData, int[] squadLevels)
+    {
         if (HasStateAuthority)
         {
-            SetDataInternal(nick, trophies, squadData);
+            SetDataInternal(nick, trophies, squadData, squadLevels);
         }
         else if (HasInputAuthority)
         {
-            RpcSubmitPlayerData(nick, trophies, squadData);
+            RpcSubmitPlayerData(nick, trophies, squadData, squadLevels);
         }
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    private void RpcSubmitPlayerData(string nick, int trophies, int[] squadData)
+    private void RpcSubmitPlayerData(string nick, int trophies, int[] squadData, int[] squadLevels)
     {
-        SetDataInternal(nick, trophies, squadData);
+        SetDataInternal(nick, trophies, squadData, squadLevels);
     }
 
-    private void SetDataInternal(string nick, int trophies, int[] squadData)
+    private void SetDataInternal(string nick, int trophies, int[] squadData, int[] squadLevels)
     {
         Nickname = nick;
         Trophies = trophies;
 
-        if (squadData != null)
+        for (int i = 0; i < SquadSize; i++)
         {
-            for (int i = 0; i < squadData.Length && i < SquadSize; i++)
-            {
-                Squad.Set(i, squadData[i]);
-            }
+            int cardIndex = squadData != null && i < squadData.Length ? squadData[i] : -1;
+            int level = squadLevels != null && i < squadLevels.Length ? Mathf.Max(1, squadLevels[i]) : 1;
+            Squad.Set(i, cardIndex);
+            SquadLevels.Set(i, level);
         }
 
         IsReady = true;

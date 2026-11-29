@@ -13,15 +13,17 @@ MonoBehaviour:
   m_Name: Character2_Margaux
   m_EditorClassIdentifier: 
   cardName: Margaux
-  icon: {fileID: 21300000, guid: 0dfe1ef12d8bb1a4b8803cec72b87a67, type: 3}
+  icon: {fileID: 21300000, guid: 22464460593e588499a6079d71c0c74e, type: 3}
   cost:
     element: {fileID: 11400000, guid: c4e0bfb2f3900fa4a8760d3636cee52a, type: 2}
     elementAmount: 1
     genericAmount: 1
-  rarity: 0
+  rarity: 1
   startsUnlocked: 1
-  description: 
-  element: {fileID: 11400000, guid: 8191ffccc9a1ecd4f8f0e5f9b8c4e39c, type: 2}
+  description: A cunning illusionist who strikes from the shadows and turns magic
+    into energy.
+  element: {fileID: 11400000, guid: c4e0bfb2f3900fa4a8760d3636cee52a, type: 2}
   maxHp: 3
+  ability: {fileID: 11400000, guid: 9e5516e1807d29e449d7fefc4c4264b7, type: 2}
   abilities:
-  - {fileID: 11400000, guid: 0538176cec89ed24f9eff64f4565d58e, type: 2}
+  - {fileID: 11400000, guid: 9e5516e1807d29e449d7fefc4c4264b7, type: 2}

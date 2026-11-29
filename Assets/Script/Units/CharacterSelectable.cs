@@ -7,14 +7,26 @@ public class CharacterSelectable : MonoBehaviour, IPointerClickHandler
 {
     [Inject] private IBoard board;
     [Inject] private ActiveCharacterController controller;
+    [InjectOptional] private CharacterSkillController skillController;
 
     private CharacterUnit unit;
 
-    private void Awake() => unit = GetComponent<CharacterUnit>();
+    private void Awake()
+    {
+        unit = GetComponent<CharacterUnit>();
+    }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (!board.HasUnit(unit)) return;
+        if (unit == null || !unit.IsAlive) return;
+
+        if (skillController != null && skillController.HasSelection)
+        {
+            skillController.TryExecuteOnTarget(unit);
+            return;
+        }
+
+        if (board == null || !board.HasUnit(unit)) return;
         controller.OnSlotClicked(board.IndexOf(unit));
     }
 }

@@ -21,6 +21,9 @@ public interface IPlayerDataService
     void AddTrophies(int amount, Action<int> onSuccess = null, Action<string> onError = null);
     void AddCoins(int amount);
     void AddTickets(int amount);
+    int GetElementResource(ElementData element);
+    void AddElementResource(ElementData element, int amount);
+    bool TrySpendUpgradeResources(ElementData element, int elementAmount, int ticketAmount);
     void Reset();
 }
 
@@ -91,6 +94,11 @@ public class PlayerDataService : IPlayerDataService
         if (Data.Decks == null)
         {
             Data.Decks = new List<PlayerDeck>();
+        }
+
+        if (Data.ElementResources == null)
+        {
+            Data.ElementResources = new List<ElementResourceState>();
         }
 
         while (Data.Decks.Count < DeckBuildingService.MAX_DECK_SLOTS)
@@ -205,6 +213,109 @@ public class PlayerDataService : IPlayerDataService
         tickets = next;
         PersistCurrencies();
         DataChanged?.Invoke();
+    }
+
+    public int GetElementResource(ElementData element)
+    {
+        if (element == null || Data == null) return 0;
+        EnsureInventoryInitialized();
+
+        int index = FindElementResourceIndex(element);
+        if (index < 0) return 0;
+
+        ElementResourceState resource = Data.ElementResources[index];
+        if (resource == null) return 0;
+
+        return Mathf.Max(0, resource.Amount);
+    }
+
+    public void AddElementResource(ElementData element, int amount)
+    {
+        if (element == null || amount == 0) return;
+        EnsureInventoryInitialized();
+
+        int index = FindElementResourceIndex(element);
+        if (index < 0)
+        {
+            if (amount < 0) return;
+
+            Data.ElementResources.Add(new ElementResourceState
+            {
+                ElementId = GetElementResourceId(element),
+                Amount = amount
+            });
+        }
+        else
+        {
+            ElementResourceState resource = Data.ElementResources[index];
+            long nextAmount = (long)Mathf.Max(0, resource.Amount) + amount;
+            resource.Amount = (int)Math.Max(0L, Math.Min(int.MaxValue, nextAmount));
+        }
+
+        Save();
+        DataChanged?.Invoke();
+    }
+
+    public bool TrySpendUpgradeResources(ElementData element, int elementAmount, int ticketAmount)
+    {
+        if (elementAmount < 0 || ticketAmount < 0) return false;
+        if (tickets < ticketAmount) return false;
+
+        int resourceIndex = -1;
+        if (elementAmount > 0)
+        {
+            if (element == null) return false;
+            EnsureInventoryInitialized();
+            resourceIndex = FindElementResourceIndex(element);
+            if (resourceIndex < 0) return false;
+
+            ElementResourceState resource = Data.ElementResources[resourceIndex];
+            if (resource == null || resource.Amount < elementAmount) return false;
+        }
+
+        if (elementAmount > 0)
+            Data.ElementResources[resourceIndex].Amount -= elementAmount;
+
+        if (ticketAmount > 0)
+        {
+            tickets -= ticketAmount;
+            PersistCurrencies();
+        }
+
+        Save();
+        DataChanged?.Invoke();
+        return true;
+    }
+
+    private int FindElementResourceIndex(ElementData element)
+    {
+        if (element == null || Data?.ElementResources == null) return -1;
+
+        string elementId = GetElementResourceId(element);
+        string assetName = element.name;
+        string displayName = element.elementName;
+
+        for (int i = 0; i < Data.ElementResources.Count; i++)
+        {
+            ElementResourceState resource = Data.ElementResources[i];
+            if (resource == null || string.IsNullOrWhiteSpace(resource.ElementId)) continue;
+
+            if (string.Equals(resource.ElementId, elementId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(resource.ElementId, assetName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(resource.ElementId, displayName, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string GetElementResourceId(ElementData element)
+    {
+        if (element == null) return string.Empty;
+        if (!string.IsNullOrWhiteSpace(element.elementName)) return element.elementName.Trim();
+        return element.name;
     }
 
     public void Reset()

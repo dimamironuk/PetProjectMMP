@@ -18,11 +18,12 @@ MonoBehaviour:
     element: {fileID: 11400000, guid: aa56e762cd2e2f64980fba6b2495c7e2, type: 2}
     elementAmount: 1
     genericAmount: 1
-  rarity: 0
+  rarity: 1
   startsUnlocked: 1
-  description: A silent pantomime star whose monochrome gestures trap foes in invisible
-    walls.
-  element: {fileID: 11400000, guid: 692149b3d2996c446a1ca39f0e0fbbe9, type: 2}
-  maxHp: 3
+  description: A silent mime who creates invisible barriers and protects her allies
+    from danger.
+  element: {fileID: 11400000, guid: aa56e762cd2e2f64980fba6b2495c7e2, type: 2}
+  maxHp: 4
+  ability: {fileID: 11400000, guid: 10f7140c1fc9f15419deb44dc5a01651, type: 2}
   abilities:
-  - {fileID: 11400000, guid: ff5a9a41e6a608a4ba7f90a77f3f40d0, type: 2}
+  - {fileID: 11400000, guid: 10f7140c1fc9f15419deb44dc5a01651, type: 2}

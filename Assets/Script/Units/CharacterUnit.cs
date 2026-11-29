@@ -1,65 +1,147 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
 using UnityEngine;
 
-public class CharacterUnit : MonoBehaviour, IDamageable, IHealable, ISlowable, IKnockbackable
+public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
 {
     [SerializeField, Min(0)] private int maxPassives = 2;
 
+    private sealed class TimedDamage
+    {
+        public float Amount;
+        public int RemainingRounds;
+        public CharacterUnit Source;
+    }
+
+    private sealed class TimedDamageBonus
+    {
+        public float Amount;
+        public int RemainingRounds;
+    }
+
     private readonly List<ActivePassive> passives = new();
+    private readonly List<TimedDamage> damageOverTime = new();
+    private readonly List<TimedDamageBonus> damageBonuses = new();
 
     public CharacterCardData Data { get; private set; }
+    public int Level { get; private set; } = 1;
     public float CurrentHp { get; private set; }
-    public float MaxHp => Data != null ? Data.MaxHp : 0f;
+    public float CurrentShield { get; private set; }
+    public float MaxHp => Data != null ? Data.GetMaxHpAtLevel(Level) : 0f;
     public bool IsAlive => CurrentHp > 0f;
     public bool CanAttachPassive => IsAlive && passives.Count < maxPassives;
     public IReadOnlyList<ActivePassive> Passives => passives;
-
     public event Action<CharacterCardData> Initialized;
     public event Action<float, float> HpChanged;
+    public event Action<float> ShieldChanged;
     public event Action PassivesChanged;
     public event Action<CharacterUnit> Died;
 
-    private float slowUntil;
-    private Tweener knockbackTween;
 
-    public bool IsSlowed => Time.time < slowUntil;
-
-    public void Initialize(CharacterCardData data)
+    public void Initialize(CharacterCardData data, int level = 1)
     {
         if (data == null) return;
 
         Data = data;
-        CurrentHp = data.MaxHp;
-        slowUntil = 0f;
+        Level = Mathf.Max(1, level);
+        CurrentHp = MaxHp;
+        CurrentShield = 0f;
+        passives.Clear();
+        damageOverTime.Clear();
+        damageBonuses.Clear();
 
         Initialized?.Invoke(data);
         HpChanged?.Invoke(CurrentHp, MaxHp);
+        ShieldChanged?.Invoke(CurrentShield);
+        PassivesChanged?.Invoke();
 
         if (TryGetComponent<CharacterUnitView>(out var view))
-        {
             view.BindUnit(this);
-        }
     }
 
-    public void TakeDamage(float amount)
+    public float CalculateOutgoingDamage(float amount)
     {
-        if (!IsAlive || amount <= 0f) return;
+        if (amount <= 0f) return 0f;
 
-        foreach (var passive in passives)
+        for (int i = 0; i < damageBonuses.Count; i++)
         {
-            if (passive?.Data?.Effects == null) continue;
-            foreach (var effect in passive.Data.Effects)
+            if (damageBonuses[i] != null)
+                amount += damageBonuses[i].Amount;
+        }
+
+        for (int i = 0; i < passives.Count; i++)
+        {
+            IReadOnlyList<PassiveEffect> effects = passives[i] != null ? passives[i].Effects : null;
+            if (effects == null) continue;
+
+            for (int j = 0; j < effects.Count; j++)
             {
-                if (effect == null) continue;
-                amount = effect.ModifyIncomingDamage(amount);
+                if (effects[j] != null)
+                    amount = effects[j].ModifyOutgoingDamage(amount);
             }
         }
 
-        SetHp(CurrentHp - amount);
+        return Mathf.Max(0f, amount);
+    }
 
-        if (!IsAlive) Died?.Invoke(this);
+    public void TakeDamage(float amount, CharacterUnit attacker = null)
+    {
+        ReceiveDamage(amount, attacker, true);
+    }
+
+    private void ReceiveDamage(float amount, CharacterUnit attacker, bool allowThorns)
+    {
+        if (!IsAlive || amount <= 0f) return;
+
+        for (int i = 0; i < passives.Count; i++)
+        {
+            IReadOnlyList<PassiveEffect> effects = passives[i] != null ? passives[i].Effects : null;
+            if (effects == null) continue;
+
+            for (int j = 0; j < effects.Count; j++)
+            {
+                if (effects[j] != null)
+                    amount = effects[j].ModifyIncomingDamage(amount);
+            }
+        }
+
+        amount = Mathf.Max(0f, amount);
+        if (amount <= 0f) return;
+
+        float absorbed = Mathf.Min(CurrentShield, amount);
+        if (absorbed > 0f)
+        {
+            CurrentShield -= absorbed;
+            amount -= absorbed;
+            ShieldChanged?.Invoke(CurrentShield);
+        }
+
+        float healthDamage = amount;
+        if (healthDamage > 0f)
+            SetHp(CurrentHp - healthDamage);
+
+        if (allowThorns && healthDamage > 0f && attacker != null && attacker != this && attacker.IsAlive)
+        {
+            float reflected = 0f;
+
+            for (int i = 0; i < passives.Count; i++)
+            {
+                IReadOnlyList<PassiveEffect> effects = passives[i] != null ? passives[i].Effects : null;
+                if (effects == null) continue;
+
+                for (int j = 0; j < effects.Count; j++)
+                {
+                    if (effects[j] != null)
+                        reflected += effects[j].GetReflectedDamage(healthDamage);
+                }
+            }
+
+            if (reflected > 0f)
+                attacker.ReceiveDamage(reflected, this, false);
+        }
+
+        if (!IsAlive)
+            Died?.Invoke(this);
     }
 
     public void Heal(float amount)
@@ -68,53 +150,151 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable, ISlowable, I
         SetHp(CurrentHp + amount);
     }
 
+    public void ApplyShield(float amount)
+    {
+        if (!IsAlive || amount <= 0f) return;
+        CurrentShield += amount;
+        ShieldChanged?.Invoke(CurrentShield);
+    }
+
+    public void ApplyDamageOverTime(float damagePerRound, int durationRounds, CharacterUnit source)
+    {
+        if (!IsAlive || damagePerRound <= 0f || durationRounds <= 0) return;
+
+        damageOverTime.Add(new TimedDamage
+        {
+            Amount = damagePerRound,
+            RemainingRounds = durationRounds,
+            Source = source
+        });
+    }
+
+    public void ApplyDamageBonus(float amount, int durationRounds)
+    {
+        if (!IsAlive || amount <= 0f || durationRounds <= 0) return;
+
+        damageBonuses.Add(new TimedDamageBonus
+        {
+            Amount = amount,
+            RemainingRounds = durationRounds
+        });
+    }
+
+    public bool CanAttachPassiveCard(PassiveCardData data)
+    {
+        if (!IsAlive || data == null || data.Effects == null || data.Effects.Count == 0) return false;
+        if (CanAttachPassive) return true;
+
+        for (int i = 0; i < passives.Count; i++)
+        {
+            if (passives[i] != null && passives[i].Data == data)
+                return true;
+        }
+
+        return false;
+    }
+
     public bool TryAttachPassive(PassiveCardData data)
     {
-        if (!CanAttachPassive) return false;
+        if (!IsAlive || data == null || data.Effects == null || data.Effects.Count == 0) return false;
 
+        for (int i = 0; i < passives.Count; i++)
+        {
+            if (passives[i] != null && passives[i].Data == data)
+            {
+                passives[i].Refresh(data.DurationRounds);
+                PassivesChanged?.Invoke();
+                return true;
+            }
+        }
+
+        if (!CanAttachPassive) return false;
         passives.Add(new ActivePassive(data));
         PassivesChanged?.Invoke();
         return true;
     }
 
-    public void ApplySlow(float percent, float duration)
+    public bool TryAttachPassive(PassiveEffect effect, int durationRounds)
     {
-        if (!IsAlive || duration <= 0f) return;
-        slowUntil = Mathf.Max(slowUntil, Time.time + duration);
-    }
+        if (!IsAlive || effect == null) return false;
 
-    public void Knockback(Vector3 direction, float distance)
-    {
-        if (!IsAlive || distance <= 0f) return;
+        for (int i = 0; i < passives.Count; i++)
+        {
+            ActivePassive passive = passives[i];
+            if (passive == null || passive.Effects == null) continue;
 
-        Vector3 offset = direction.sqrMagnitude > 0.001f ? direction.normalized * distance : Vector3.right * distance;
-        knockbackTween?.Kill(true);
+            for (int j = 0; j < passive.Effects.Count; j++)
+            {
+                if (passive.Effects[j] != effect) continue;
+                passive.Refresh(durationRounds);
+                PassivesChanged?.Invoke();
+                return true;
+            }
+        }
 
-        if (transform is RectTransform rect)
-            knockbackTween = rect.DOPunchAnchorPos(offset, 0.35f, 8);
-        else
-            knockbackTween = transform.DOPunchPosition(offset, 0.35f, 8);
+        if (!CanAttachPassive) return false;
+        passives.Add(new ActivePassive(effect, durationRounds));
+        PassivesChanged?.Invoke();
+        return true;
     }
 
     public void OnRoundStart()
     {
         if (!IsAlive) return;
 
-        bool removedAny = false;
+        for (int i = damageOverTime.Count - 1; i >= 0; i--)
+        {
+            TimedDamage effect = damageOverTime[i];
+            if (effect == null)
+            {
+                damageOverTime.RemoveAt(i);
+                continue;
+            }
 
+            float damage = effect.Source != null
+                ? effect.Source.CalculateOutgoingDamage(effect.Amount)
+                : effect.Amount;
+
+            TakeDamage(damage, effect.Source);
+            effect.RemainingRounds--;
+            if (effect.RemainingRounds <= 0)
+                damageOverTime.RemoveAt(i);
+
+            if (!IsAlive) return;
+        }
+
+        for (int i = damageBonuses.Count - 1; i >= 0; i--)
+        {
+            TimedDamageBonus effect = damageBonuses[i];
+            if (effect == null)
+            {
+                damageBonuses.RemoveAt(i);
+                continue;
+            }
+
+            effect.RemainingRounds--;
+            if (effect.RemainingRounds <= 0)
+                damageBonuses.RemoveAt(i);
+        }
+
+        bool removedAny = false;
         for (int i = passives.Count - 1; i >= 0; i--)
         {
-            var passive = passives[i];
-            if (passive?.Data?.Effects == null) continue;
-
-            foreach (var effect in passive.Data.Effects)
+            ActivePassive passive = passives[i];
+            if (passive == null || passive.Effects == null)
             {
-                if (effect == null) continue;
-                effect.OnRoundStart(this);
+                passives.RemoveAt(i);
+                removedAny = true;
+                continue;
+            }
+
+            for (int j = 0; j < passive.Effects.Count; j++)
+            {
+                if (passive.Effects[j] != null)
+                    passive.Effects[j].OnRoundStart(this);
             }
 
             if (!passive.Tick()) continue;
-
             passives.RemoveAt(i);
             removedAny = true;
         }
@@ -130,9 +310,9 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable, ISlowable, I
 
     private void OnDestroy()
     {
-        knockbackTween?.Kill();
         Died = null;
         HpChanged = null;
+        ShieldChanged = null;
         Initialized = null;
         PassivesChanged = null;
     }

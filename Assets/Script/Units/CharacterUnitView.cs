@@ -122,9 +122,7 @@ public class CharacterUnitView : MonoBehaviour
 
         if (costText != null)
         {
-            int costValue = (data.Abilities != null && data.Abilities.Count > 0)
-                ? data.Abilities[0].Cost.Total
-                : data.Cost.Total;
+            int costValue = data.Ability != null ? data.Ability.Cost.Total : data.Cost.Total;
             costText.text = costValue.ToString();
         }
 
