@@ -5,7 +5,7 @@ using Zenject;
 public class CharacterSlot : MonoBehaviour
 {
     [SerializeField] private CharacterUnit unitPrefab;
-    [SerializeField] private float deathDespawnDelay = 0.35f;
+    [SerializeField] private float deathDespawnDelay = 0.7f;
 
     [Inject] private DiContainer container;
 
@@ -27,6 +27,11 @@ public class CharacterSlot : MonoBehaviour
         return Unit;
     }
 
+    public void Clear()
+    {
+        ClearUnit(true);
+    }
+
     private void OnUnitDied(CharacterUnit unit)
     {
         unit.Died -= OnUnitDied;
@@ -36,7 +41,7 @@ public class CharacterSlot : MonoBehaviour
 
     private IEnumerator DespawnAfterDelay(CharacterUnit unit)
     {
-        yield return new WaitForSeconds(deathDespawnDelay);
+        yield return new WaitForSecondsRealtime(Mathf.Max(deathDespawnDelay, 0.62f));
         if (Unit == unit) Unit = null;
         DestroyUnit(unit);
         despawnRoutine = null;

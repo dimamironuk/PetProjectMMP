@@ -12,6 +12,7 @@ public class ActiveCharacterController : MonoBehaviour
     [SerializeField] private PlayerProfileUI opponentProfileUI;
 
     [InjectOptional] private MatchNetworkController matchController;
+    [InjectOptional(Id = BoardIds.Local)] private PlayerBoard boundLocalBoard;
 
     private NetworkPlayerState localState;
     private NetworkPlayerState opponentState;
@@ -20,15 +21,34 @@ public class ActiveCharacterController : MonoBehaviour
 
     public int LocalActiveSlot => localState != null ? localState.ActiveSlot : -1;
 
+    public PlayerBoard LocalBoard => ResolveLocalBoard();
+    public PlayerBoard OpponentBoard => opponentBoard;
+
     public CharacterUnit LocalActiveUnit
     {
         get
         {
+            PlayerBoard resolvedBoard = ResolveLocalBoard();
             int slotIndex = LocalActiveSlot;
-            if (localBoard == null || localBoard.Slots == null || slotIndex < 0 || slotIndex >= localBoard.Slots.Count)
+            if (resolvedBoard == null || resolvedBoard.Slots == null || slotIndex < 0 || slotIndex >= resolvedBoard.Slots.Count)
                 return null;
 
-            CharacterSlot slot = localBoard.Slots[slotIndex];
+            CharacterSlot slot = resolvedBoard.Slots[slotIndex];
+            return slot != null && slot.Unit != null && slot.Unit.IsAlive ? slot.Unit : null;
+        }
+    }
+
+    public int OpponentActiveSlot => opponentState != null ? opponentState.ActiveSlot : -1;
+
+    public CharacterUnit OpponentActiveUnit
+    {
+        get
+        {
+            int slotIndex = OpponentActiveSlot;
+            if (opponentBoard == null || opponentBoard.Slots == null || slotIndex < 0 || slotIndex >= opponentBoard.Slots.Count)
+                return null;
+
+            CharacterSlot slot = opponentBoard.Slots[slotIndex];
             return slot != null && slot.Unit != null && slot.Unit.IsAlive ? slot.Unit : null;
         }
     }
@@ -37,10 +57,48 @@ public class ActiveCharacterController : MonoBehaviour
     {
         get
         {
-            if (matchController == null || matchController.Runner == null) return false;
-            return matchController.CurrentState == MatchState.PlayerTurn &&
-                   matchController.Runner.LocalPlayer == matchController.ActivePlayer;
+            MatchNetworkController resolvedController = ResolveMatchController();
+            return resolvedController != null && resolvedController.IsLocalPlayersTurn;
         }
+    }
+
+    private PlayerBoard ResolveLocalBoard()
+    {
+        if (boundLocalBoard != null)
+            localBoard = boundLocalBoard;
+
+        return localBoard;
+    }
+
+    private MatchNetworkController ResolveMatchController()
+    {
+        if (matchController == null)
+            matchController = FindObjectOfType<MatchNetworkController>();
+
+        return matchController;
+    }
+
+    public bool TrySelectCharacter(CharacterUnit unit, PlayerBoard sourceBoard = null)
+    {
+        if (unit == null || !unit.IsAlive || !IsMyTurn || localState == null)
+            return false;
+
+        PlayerBoard resolvedBoard = ResolveLocalBoard();
+        if (resolvedBoard == null)
+            return false;
+
+        if (sourceBoard != null && sourceBoard != resolvedBoard)
+            return false;
+
+        if (!resolvedBoard.HasUnit(unit))
+            return false;
+
+        int slotIndex = resolvedBoard.IndexOf(unit);
+        if (slotIndex < 0)
+            return false;
+
+        OnSlotClicked(slotIndex);
+        return true;
     }
 
     private void OnDisable()
@@ -95,7 +153,7 @@ public class ActiveCharacterController : MonoBehaviour
 
     private void OnLocalActiveSlotChanged(int slotIndex)
     {
-        UpdateBoardActiveState(localBoard, slotIndex);
+        UpdateBoardActiveState(ResolveLocalBoard(), slotIndex);
         LocalActiveCharacterChanged?.Invoke(LocalActiveUnit);
     }
 
@@ -106,9 +164,12 @@ public class ActiveCharacterController : MonoBehaviour
 
     public void OnSlotClicked(int slotIndex)
     {
-        if (!IsMyTurn || localState == null || localBoard == null) return;
-        if (slotIndex < 0 || slotIndex >= localBoard.Slots.Count) return;
-        if (localBoard.Slots[slotIndex] == null || localBoard.Slots[slotIndex].IsEmpty) return;
+        PlayerBoard resolvedBoard = ResolveLocalBoard();
+        if (!IsMyTurn || localState == null || resolvedBoard == null || resolvedBoard.Slots == null) return;
+        if (slotIndex < 0 || slotIndex >= resolvedBoard.Slots.Count) return;
+        if (resolvedBoard.Slots[slotIndex] == null || resolvedBoard.Slots[slotIndex].IsEmpty) return;
+        if (localState.ActiveSlot == slotIndex) return;
+
         localState.RPC_SelectActiveCharacter(slotIndex);
     }
 

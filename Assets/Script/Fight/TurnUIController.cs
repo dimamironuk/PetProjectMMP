@@ -20,41 +20,53 @@ public class TurnUIController : MonoBehaviour
             endTurnButton.onClick.AddListener(OnEndTurnClicked);
     }
 
+    private void OnDestroy()
+    {
+        if (endTurnButton != null)
+            endTurnButton.onClick.RemoveListener(OnEndTurnClicked);
+    }
+
     private void Update()
     {
-        if (matchController == null || matchController.Object == null || !matchController.Object.IsValid || matchController.Runner == null)
+        if (matchController == null)
+            matchController = FindObjectOfType<MatchNetworkController>();
+
+        if (matchController == null || !matchController.IsNetworkReady)
             return;
 
         switch (matchController.CurrentState)
         {
             case MatchState.Preparation:
-                SetTurnStatus("œ≤ƒ√Œ“Œ¬ ¿...", false);
+                SetTurnStatus("PREPARING...", false);
+                break;
+
+            case MatchState.MatchIntro:
+                SetTurnStatus("GET READY...", false);
                 break;
 
             case MatchState.EnergyRoll:
-                SetTurnStatus("Œ◊≤ ”¬¿ÕÕﬂ ≈Õ≈–√≤Ø...", false);
+                SetTurnStatus("ENERGY ROLL...", false);
                 break;
 
             case MatchState.PlayerTurn:
                 bool isMyTurn = matchController.Runner.LocalPlayer == matchController.ActivePlayer;
-                SetTurnStatus(isMyTurn ? "“¬≤… ’≤ƒ" : "’≤ƒ —”œ≈–Õ» ¿", isMyTurn);
+                SetTurnStatus(isMyTurn ? "YOUR TURN" : "OPPONENT'S TURN", isMyTurn);
                 break;
 
             case MatchState.RoundEnd:
-                SetTurnStatus(" ≤Õ≈÷‹ –¿”Õƒ”", false);
+                SetTurnStatus("ROUND END", false);
+                break;
+
+            case MatchState.GameOver:
+                SetTurnStatus("MATCH OVER", false);
                 break;
         }
     }
 
     private void OnEndTurnClicked()
     {
-        if (matchController != null && matchController.Object != null && matchController.Object.IsValid && matchController.Runner != null)
-        {
-            if (matchController.Runner.LocalPlayer == matchController.ActivePlayer)
-            {
-                matchController.RPC_RequestEndTurn();
-            }
-        }
+        if (matchController != null && matchController.IsLocalPlayersTurn)
+            matchController.RPC_RequestEndTurn();
 
         EndTurnRequested?.Invoke();
     }
@@ -68,6 +80,6 @@ public class TurnUIController : MonoBehaviour
             endTurnButton.interactable = isInteractable;
 
         if (endTurnButtonText != null)
-            endTurnButtonText.text = isInteractable ? " ≤Õ◊»“» ’≤ƒ" : "’≤ƒ —”œ≈–Õ» ¿";
+            endTurnButtonText.text = isInteractable ? "END TURN" : "WAIT";
     }
 }

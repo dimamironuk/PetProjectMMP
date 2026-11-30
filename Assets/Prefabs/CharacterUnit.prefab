@@ -65,9 +65,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f4e5093a594e42f44bce6ac4c43044bb, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 14928826a5c67d64da5e7d92beebedbb, type: 3}
   m_Type: 0
-  m_PreserveAspect: 1
+  m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -108,8 +108,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: -10, y: -15}
+  m_SizeDelta: {x: 40, y: 65}
   m_Pivot: {x: 1, y: 1}
 --- !u!1 &1149037615370049911
 GameObject:
@@ -145,7 +145,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.15, y: 0.7}
   m_AnchorMax: {x: 0.85, y: 0.8}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -4.200012, y: -227.45001}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1563456172786572027
@@ -185,8 +185,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4284308223
-  m_fontColor: {r: 1, g: 0.3537736, b: 0.36547077, a: 1}
+    rgba: 4284588502
+  m_fontColor: {r: 0.8392157, g: 0.6313726, b: 0.38039216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -203,13 +203,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 45.1
+  m_fontSize: 72
   m_fontSizeBase: 51.2
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -279,8 +279,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -55.266907, y: -53.21997}
-  m_SizeDelta: {x: 110.5338, y: 106.44}
+  m_AnchoredPosition: {x: 0, y: 0.000015258789}
+  m_SizeDelta: {x: 0, y: 0.000030517578}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &520061572796545603
 CanvasRenderer:
@@ -319,8 +319,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190335
-  m_fontColor: {r: 1, g: 0, b: 0, a: 1}
+    rgba: 4284588502
+  m_fontColor: {r: 0.8392157, g: 0.6313726, b: 0.38039216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -337,7 +337,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 123.45
+  m_fontSize: 48.2
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -390,6 +390,7 @@ GameObject:
   - component: {fileID: 4206693875600902591}
   - component: {fileID: 6754457592541267797}
   - component: {fileID: 9106467948261662491}
+  - component: {fileID: 4385219336878858435}
   m_Layer: 5
   m_Name: Visual
   m_TagString: Untagged
@@ -409,10 +410,10 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1461797284080662311}
   - {fileID: 2613591488792070021}
   - {fileID: 126636218433944795}
   - {fileID: 5030324162565533296}
+  - {fileID: 1461797284080662311}
   m_Father: {fileID: 67546879869419333}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -435,14 +436,14 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4299266061983572877}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -458,6 +459,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!225 &4385219336878858435
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4299266061983572877}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &4575864404502428190
 GameObject:
   m_ObjectHideFlags: 0
@@ -555,8 +568,8 @@ RectTransform:
   - {fileID: 7127464837335725306}
   m_Father: {fileID: 4206693875600902591}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.1, y: 0.15}
-  m_AnchorMax: {x: 0.9, y: 0.75}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -617,7 +630,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 93.4297, y: 112.3246}
+  m_SizeDelta: {x: 50, y: 65}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5461122430082766038
 CanvasRenderer:
@@ -656,8 +669,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281935310
-  m_fontColor: {r: 0.8078432, g: 0.14509805, b: 0.22352943, a: 1}
+    rgba: 4284588502
+  m_fontColor: {r: 0.8392157, g: 0.6313726, b: 0.38039216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -674,7 +687,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 83.3
+  m_fontSize: 48.2
   m_fontSizeBase: 67
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -816,11 +829,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unit: {fileID: 2521016318733753392}
   visualContainer: {fileID: 4206693875600902591}
+  canvasGroup: {fileID: 4385219336878858435}
   nameText: {fileID: 6234421468414145459}
   hpText: {fileID: 5050935792415136566}
   portrait: {fileID: 491423485397195594}
   elementIcon: {fileID: 584494246525823264}
   costText: {fileID: 4329189387174311179}
+  damagePopupSprite: {fileID: 21300000, guid: c5e4781ff7dd3554eb7dbe68d4af50cb, type: 3}
+  shieldBadgeSprite: {fileID: 21300000, guid: e34bf23ee16539f45b04bc2b2cee02f7, type: 3}
+  healingParticleSprite: {fileID: 21300000, guid: 0a6ca4b7c038f234d9bf7987fea43410, type: 3}
+  healingParticlePrefab: {fileID: 0}
+  damagePopupSize: {x: 88, y: 88}
+  shieldBadgeSize: {x: 58, y: 58}
+  shieldBadgeOffset: {x: -10, y: 10}
+  damagePopupDuration: 0.85
+  damagePopupRise: 72
+  healingParticleCount: 8
+  healingParticleRadius: 66
   activeOffsetY: 35
   activeScale: 1.06
   activeAnimDuration: 0.25
@@ -870,8 +895,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: 13, y: 6}
+  m_SizeDelta: {x: 50, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1838263069502132057
 CanvasRenderer:
@@ -901,7 +926,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: a044553a1bd5d644480254519ba6cf7d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9da1af719cc9fbc44aebb01da13ffda5, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1

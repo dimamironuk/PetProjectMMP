@@ -5,28 +5,47 @@ using Zenject;
 [RequireComponent(typeof(CharacterUnit))]
 public class CharacterSelectable : MonoBehaviour, IPointerClickHandler
 {
-    [Inject] private IBoard board;
-    [Inject] private ActiveCharacterController controller;
+    [InjectOptional] private ActiveCharacterController controller;
     [InjectOptional] private CharacterSkillController skillController;
 
     private CharacterUnit unit;
+    private PlayerBoard ownerBoard;
 
     private void Awake()
     {
         unit = GetComponent<CharacterUnit>();
+        ownerBoard = GetComponentInParent<PlayerBoard>(true);
+
+        if (controller == null)
+            controller = FindObjectOfType<ActiveCharacterController>();
+
+        if (skillController == null)
+            skillController = FindObjectOfType<CharacterSkillController>();
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (unit == null || !unit.IsAlive) return;
+        if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
+            return;
+
+        if (unit == null || !unit.IsAlive)
+            return;
 
         if (skillController != null && skillController.HasSelection)
         {
-            skillController.TryExecuteOnTarget(unit);
+            if (skillController.TryExecuteOnTarget(unit))
+                return;
+        }
+
+        if (controller == null)
+            controller = FindObjectOfType<ActiveCharacterController>();
+
+        if (controller == null)
+        {
+            Debug.LogWarning("[CharacterSelectable] ActiveCharacterController was not found.", this);
             return;
         }
 
-        if (board == null || !board.HasUnit(unit)) return;
-        controller.OnSlotClicked(board.IndexOf(unit));
+        controller.TrySelectCharacter(unit, ownerBoard);
     }
 }

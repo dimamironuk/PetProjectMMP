@@ -34,9 +34,10 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
     public event Action<CharacterCardData> Initialized;
     public event Action<float, float> HpChanged;
     public event Action<float> ShieldChanged;
+    public event Action<float, float, float> DamageReceived;
+    public event Action<float> Healed;
     public event Action PassivesChanged;
     public event Action<CharacterUnit> Died;
-
 
     public void Initialize(CharacterCardData data, int level = 1)
     {
@@ -116,11 +117,16 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
             ShieldChanged?.Invoke(CurrentShield);
         }
 
-        float healthDamage = amount;
+        float healthDamage = Mathf.Min(CurrentHp, amount);
+        float appliedDamage = absorbed + healthDamage;
+
         if (healthDamage > 0f)
             SetHp(CurrentHp - healthDamage);
 
-        if (allowThorns && healthDamage > 0f && attacker != null && attacker != this && attacker.IsAlive)
+        if (appliedDamage > 0f)
+            DamageReceived?.Invoke(appliedDamage, absorbed, healthDamage);
+
+        if (allowThorns && appliedDamage > 0f && attacker != null && attacker != this && attacker.IsAlive)
         {
             float reflected = 0f;
 
@@ -132,7 +138,7 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
                 for (int j = 0; j < effects.Count; j++)
                 {
                     if (effects[j] != null)
-                        reflected += effects[j].GetReflectedDamage(healthDamage);
+                        reflected += effects[j].GetReflectedDamage(appliedDamage);
                 }
             }
 
@@ -147,7 +153,13 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
     public void Heal(float amount)
     {
         if (!IsAlive || amount <= 0f) return;
+
+        float previousHp = CurrentHp;
         SetHp(CurrentHp + amount);
+        float restored = Mathf.Max(0f, CurrentHp - previousHp);
+
+        if (restored > 0f)
+            Healed?.Invoke(restored);
     }
 
     public void ApplyShield(float amount)
@@ -157,14 +169,43 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
         ShieldChanged?.Invoke(CurrentShield);
     }
 
+    public void ApplyAuthoritativeState(int hpCenti, int shieldCenti)
+    {
+        if (Data == null || !IsAlive) return;
+
+        int targetShield = Mathf.Max(0, shieldCenti);
+        if (Mathf.RoundToInt(CurrentShield * 100f) != targetShield)
+        {
+            CurrentShield = targetShield / 100f;
+            ShieldChanged?.Invoke(CurrentShield);
+        }
+
+        int targetHp = Mathf.Clamp(hpCenti, 0, Mathf.RoundToInt(MaxHp * 100f));
+        if (Mathf.RoundToInt(CurrentHp * 100f) != targetHp)
+        {
+            SetHp(targetHp / 100f);
+            if (!IsAlive)
+                Died?.Invoke(this);
+        }
+    }
+
     public void ApplyDamageOverTime(float damagePerRound, int durationRounds, CharacterUnit source)
     {
         if (!IsAlive || damagePerRound <= 0f || durationRounds <= 0) return;
 
+        float immediate = source != null && source.IsAlive
+            ? source.CalculateOutgoingDamage(damagePerRound)
+            : damagePerRound;
+
+        TakeDamage(immediate, source);
+
+        int remaining = durationRounds - 1;
+        if (remaining <= 0 || !IsAlive) return;
+
         damageOverTime.Add(new TimedDamage
         {
             Amount = damagePerRound,
-            RemainingRounds = durationRounds,
+            RemainingRounds = remaining,
             Source = source
         });
     }
@@ -251,7 +292,7 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
                 continue;
             }
 
-            float damage = effect.Source != null
+            float damage = effect.Source != null && effect.Source.IsAlive
                 ? effect.Source.CalculateOutgoingDamage(effect.Amount)
                 : effect.Amount;
 
@@ -313,6 +354,8 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
         Died = null;
         HpChanged = null;
         ShieldChanged = null;
+        DamageReceived = null;
+        Healed = null;
         Initialized = null;
         PassivesChanged = null;
     }

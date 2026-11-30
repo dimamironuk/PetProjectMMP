@@ -54,6 +54,17 @@ public class PlayerBoard : MonoBehaviour, IBoard
         }
     }
 
+    public void ClearAll()
+    {
+        if (slots == null) return;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i] != null)
+                slots[i].Clear();
+        }
+    }
+
     public bool TryDeploy(CharacterCardData data, int level = 1)
         => TryGetFreeSlot(out var slot) && slot.Place(data, level) != null;
 
@@ -104,5 +115,62 @@ public class PlayerBoard : MonoBehaviour, IBoard
             if (slot == null) return true;
 
         return false;
+    }
+}
+
+public static class BoardLocator
+{
+    public static PlayerBoard ResolveLocal(PlayerBoard preferred)
+    {
+        if (preferred != null) return preferred;
+
+        ActiveCharacterController[] controllers = UnityEngine.Object.FindObjectsByType<ActiveCharacterController>(FindObjectsSortMode.None);
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            PlayerBoard candidate = controllers[i] != null ? controllers[i].LocalBoard : null;
+            if (candidate != null) return candidate;
+        }
+
+        PlayerBoard[] boards = UnityEngine.Object.FindObjectsByType<PlayerBoard>(FindObjectsSortMode.None);
+        PlayerBoard fallback = null;
+        for (int i = 0; i < boards.Length; i++)
+        {
+            PlayerBoard board = boards[i];
+            if (board == null) continue;
+            if (!LooksLikeOpponent(board)) return board;
+            if (fallback == null) fallback = board;
+        }
+
+        return fallback;
+    }
+
+    public static PlayerBoard ResolveOpponent(PlayerBoard preferred, PlayerBoard local)
+    {
+        if (preferred != null && preferred != local) return preferred;
+
+        ActiveCharacterController[] controllers = UnityEngine.Object.FindObjectsByType<ActiveCharacterController>(FindObjectsSortMode.None);
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            PlayerBoard candidate = controllers[i] != null ? controllers[i].OpponentBoard : null;
+            if (candidate != null && candidate != local) return candidate;
+        }
+
+        PlayerBoard[] boards = UnityEngine.Object.FindObjectsByType<PlayerBoard>(FindObjectsSortMode.None);
+        PlayerBoard any = null;
+        for (int i = 0; i < boards.Length; i++)
+        {
+            PlayerBoard board = boards[i];
+            if (board == null || board == local) continue;
+            if (LooksLikeOpponent(board)) return board;
+            if (any == null) any = board;
+        }
+
+        return any;
+    }
+
+    private static bool LooksLikeOpponent(PlayerBoard board)
+    {
+        string boardName = board.gameObject.name.ToLowerInvariant();
+        return boardName.Contains("enemy") || boardName.Contains("opponent");
     }
 }

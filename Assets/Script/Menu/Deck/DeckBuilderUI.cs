@@ -475,97 +475,47 @@ public class DeckBuilderUI : MonoBehaviour
 
     private void RefreshDeckHeader()
     {
-        if (deckBuildingService == null || inventoryService?.SaveDataRef == null)
-            return;
+        if (inventoryService?.SaveDataRef == null) return;
 
-        int selectedIndex = deckBuildingService.SelectedDeckIndex;
-        PlayerDeck selectedDeck = deckBuildingService.GetDeck(selectedIndex);
-        string deckLabel = selectedDeck != null && !string.IsNullOrWhiteSpace(selectedDeck.DeckName)
-            ? selectedDeck.DeckName
-            : $"DECK {selectedIndex + 1}";
-
+        int selectedIndex = inventoryService.SaveDataRef.SelectedDeckIndex;
         if (deckNameText != null)
         {
-            deckNameText.text = deckLabel;
+            deckNameText.text = $"DECK {selectedIndex + 1}";
             deckNameText.transform.DOKill();
             deckNameText.transform.localScale = Vector3.one;
             deckNameText.transform.DOPunchScale(Vector3.one * 0.045f, 0.24f, 5, 0.65f).SetUpdate(true);
         }
 
-        if (deckSelectButtons == null)
-            return;
-
-        for (int i = 0; i < deckSelectButtons.Count; i++)
+        if (deckSelectButtons != null)
         {
-            Button button = deckSelectButtons[i];
-            if (button == null)
-                continue;
+            for (int i = 0; i < deckSelectButtons.Count; i++)
+            {
+                Button button = deckSelectButtons[i];
+                if (button == null) continue;
 
-            ApplyDeckButtonVisual(button, i == selectedIndex);
+                button.interactable = true;
+                button.transition = Selectable.Transition.None;
+
+                Image buttonImage = button.targetGraphic as Image;
+                if (buttonImage == null)
+                    buttonImage = button.GetComponent<Image>();
+
+                Sprite stateSprite = i == selectedIndex ? activeDeckButtonSprite : inactiveDeckButtonSprite;
+                if (buttonImage != null && stateSprite != null)
+                    buttonImage.sprite = stateSprite;
+            }
         }
-    }
-
-    private void ApplyDeckButtonVisual(Button button, bool isActive)
-    {
-        if (button == null)
-            return;
-
-        button.interactable = true;
-        button.transition = Selectable.Transition.None;
-
-        Image background = button.targetGraphic as Image;
-        if (background == null)
-            background = button.GetComponent<Image>();
-
-        if (background == null)
-            background = button.GetComponentInChildren<Image>(true);
-
-        Sprite stateSprite = isActive ? activeDeckButtonSprite : inactiveDeckButtonSprite;
-        if (background != null && stateSprite != null)
-        {
-            background.sprite = stateSprite;
-            background.color = Color.white;
-            background.enabled = true;
-        }
-        else if (background != null)
-        {
-            background.color = isActive
-                ? new Color(1f, 0.88f, 0.72f, 1f)
-                : new Color(0.72f, 0.62f, 0.53f, 1f);
-        }
-
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = Color.white;
-        colors.pressedColor = Color.white;
-        colors.selectedColor = Color.white;
-        colors.disabledColor = Color.white;
-        button.colors = colors;
     }
 
     private void RefreshTopDeckSlots()
     {
-        if (deckBuildingService == null)
-        {
-            ClearDeckSlots();
-            return;
-        }
-
-        if (catalog == null || catalog.AllCards == null || catalog.AllCards.Count == 0)
-            catalog = CardCatalog.ResolveOrFallback(catalog, nameof(DeckBuilderUI));
-
-        if (catalog == null)
-        {
-            ClearDeckSlots();
-            return;
-        }
+        if (deckBuildingService == null || catalog == null) return;
 
         PlayerDeck currentDeck = deckBuildingService.CurrentDeck;
-        if (currentDeck == null)
-        {
-            ClearDeckSlots();
-            return;
-        }
+        if (currentDeck == null) return;
+
+        List<CharacterCardData> equippedCharacters = deckBuildingService.GetCharacterCards(currentDeck);
+        List<CardData> equippedSupportCards = deckBuildingService.GetSupportCards(currentDeck);
 
         if (characterDeckSlots != null)
         {
@@ -573,20 +523,9 @@ public class DeckBuilderUI : MonoBehaviour
             {
                 if (characterDeckSlots[i] == null) continue;
 
-                if (i < currentDeck.CharacterCardIds.Count)
-                {
-                    string savedId = currentDeck.CharacterCardIds[i];
-                    CardData cardData = deckBuildingService.ResolveCard(savedId);
-                    if (cardData == null)
-                        Debug.LogWarning($"[DeckBuilderUI] Deck {deckBuildingService.SelectedDeckIndex + 1} character ID '{savedId}' is still saved but is not mapped to a card in CardCatalog.", this);
-                    characterDeckSlots[i].Setup(cardData, OnSlotClicked);
-                    characterDeckSlots[i].PlayUpdateAnimation();
-                }
-                else
-                {
-                    characterDeckSlots[i].Setup(null, OnSlotClicked);
-                    characterDeckSlots[i].PlayUpdateAnimation();
-                }
+                CardData cardData = i < equippedCharacters.Count ? equippedCharacters[i] : null;
+                characterDeckSlots[i].Setup(cardData, OnSlotClicked);
+                characterDeckSlots[i].PlayUpdateAnimation();
             }
         }
 
@@ -596,41 +535,9 @@ public class DeckBuilderUI : MonoBehaviour
             {
                 if (supportDeckSlots[i] == null) continue;
 
-                if (i < currentDeck.SupportCardIds.Count)
-                {
-                    string savedId = currentDeck.SupportCardIds[i];
-                    CardData cardData = deckBuildingService.ResolveCard(savedId);
-                    if (cardData == null)
-                        Debug.LogWarning($"[DeckBuilderUI] Deck {deckBuildingService.SelectedDeckIndex + 1} support ID '{savedId}' is still saved but is not mapped to a card in CardCatalog.", this);
-                    supportDeckSlots[i].Setup(cardData, OnSlotClicked);
-                    supportDeckSlots[i].PlayUpdateAnimation();
-                }
-                else
-                {
-                    supportDeckSlots[i].Setup(null, OnSlotClicked);
-                    supportDeckSlots[i].PlayUpdateAnimation();
-                }
-            }
-        }
-    }
-
-    private void ClearDeckSlots()
-    {
-        if (characterDeckSlots != null)
-        {
-            for (int i = 0; i < characterDeckSlots.Count; i++)
-            {
-                if (characterDeckSlots[i] != null)
-                    characterDeckSlots[i].Setup(null, OnSlotClicked);
-            }
-        }
-
-        if (supportDeckSlots != null)
-        {
-            for (int i = 0; i < supportDeckSlots.Count; i++)
-            {
-                if (supportDeckSlots[i] != null)
-                    supportDeckSlots[i].Setup(null, OnSlotClicked);
+                CardData cardData = i < equippedSupportCards.Count ? equippedSupportCards[i] : null;
+                supportDeckSlots[i].Setup(cardData, OnSlotClicked);
+                supportDeckSlots[i].PlayUpdateAnimation();
             }
         }
     }
@@ -877,7 +784,12 @@ public class DeckBuilderUI : MonoBehaviour
 
     private bool CanUseCard(CardData cardData)
     {
-        return deckBuildingService != null && deckBuildingService.CanAddCardToCurrentDeck(cardData);
+        if (deckBuildingService == null || cardData == null) return false;
+
+        PlayerDeck deck = deckBuildingService.CurrentDeck;
+        if (deck == null) return false;
+
+        return deckBuildingService.CanAddCardToCurrentDeck(cardData);
     }
 
     private void HandleUseAction(CardData cardData, bool wasEquipped)

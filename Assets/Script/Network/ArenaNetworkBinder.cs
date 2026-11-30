@@ -23,6 +23,8 @@ public class ArenaNetworkBinder : MonoBehaviour
     private string lastOpponentNick = "";
     private int lastOpponentTrophies = -1;
     private bool opponentSquadSpawned = false;
+    private string spawnedSignature = "";
+    private MatchNetworkController matchController;
 
     private void OnEnable()
     {
@@ -84,6 +86,7 @@ public class ArenaNetworkBinder : MonoBehaviour
     private void InitializeLocal()
     {
         if (local == null) return;
+        if (IsMatchLocked()) return;
 
         string nick = playerData != null ? playerData.Nickname : "Player";
         int trophies = playerData != null ? playerData.Trophies : 0;
@@ -114,21 +117,51 @@ public class ArenaNetworkBinder : MonoBehaviour
             }
         }
 
-        if (!opponentSquadSpawned && opponent.IsReady && IsOpponentSquadSynced() && opponentBoard != null && catalog != null)
-        {
-            opponentSquadSpawned = true;
-            SpawnOpponentSquad();
-        }
+        if (!opponent.IsReady || opponentBoard == null || catalog == null) return;
+        if (!TryBuildOpponentSignature(out string signature)) return;
+        if (signature == spawnedSignature) return;
+        if (opponentSquadSpawned && IsMatchLocked()) return;
+
+        spawnedSignature = signature;
+        opponentSquadSpawned = true;
+        opponentBoard.ClearAll();
+        SpawnOpponentSquad();
     }
 
-    private bool IsOpponentSquadSynced()
+    private bool TryBuildOpponentSignature(out string signature)
     {
+        signature = string.Empty;
         if (opponent == null) return false;
+
+        System.Text.StringBuilder builder = new System.Text.StringBuilder();
+        bool any = false;
+
         for (int i = 0; i < NetworkPlayerState.SquadSize; i++)
         {
-            if (opponent.Squad[i] >= 0) return true;
+            int cardIndex = opponent.Squad[i];
+            if (cardIndex < 0) continue;
+
+            int level = opponent.SquadLevels[i];
+            if (level < 1) return false;
+
+            any = true;
+            builder.Append(cardIndex).Append(':').Append(level).Append(';');
         }
-        return false;
+
+        signature = builder.ToString();
+        return any;
+    }
+
+    private bool IsMatchLocked()
+    {
+        if (matchController == null)
+            matchController = FindObjectOfType<MatchNetworkController>();
+
+        if (matchController == null || !matchController.IsNetworkReady)
+            return false;
+
+        MatchState state = matchController.CurrentState;
+        return state != MatchState.Preparation && state != MatchState.MatchIntro;
     }
 
     private void SpawnOpponentSquad()

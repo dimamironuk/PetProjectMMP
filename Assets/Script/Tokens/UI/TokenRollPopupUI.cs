@@ -33,6 +33,7 @@ public class TokenRollPopupUI : MonoBehaviour
     private float currentTimer;
     private bool isTimerRunning;
     private bool phaseStarted;
+    private bool finishing;
 
     private void Update()
     {
@@ -70,7 +71,14 @@ public class TokenRollPopupUI : MonoBehaviour
 
     public void StartRollPhase()
     {
-        if (tokenPool == null) return;
+        finishing = false;
+
+        if (tokenPool == null)
+        {
+            NotifyNetworkEnergyConfirmed();
+            OnRollFinished?.Invoke();
+            return;
+        }
 
         if (popupCanvasGroup != null)
         {
@@ -117,17 +125,18 @@ public class TokenRollPopupUI : MonoBehaviour
 
         if (selectedCount > 0 && !hasRerolled)
         {
-            buttonText.text = $"ПЕРЕКРУТИТИ ({selectedCount})";
+            buttonText.text = $"REROLL ({selectedCount})";
         }
         else
         {
-            buttonText.text = "ПРИЙНЯТИ";
+            buttonText.text = "CONFIRM";
         }
     }
 
     public void OnActionButtonClick()
     {
         if (popupCanvasGroup != null && popupCanvasGroup.alpha <= 0f) return;
+        if (finishing || tokenPool == null) return;
 
         isTimerRunning = false;
         List<int> selectedIndices = GetSelectedIndices();
@@ -166,6 +175,8 @@ public class TokenRollPopupUI : MonoBehaviour
 
     private void FinishAndFlyToBar()
     {
+        if (finishing) return;
+        finishing = true;
         isTimerRunning = false;
         if (actionButton != null) actionButton.interactable = false;
 
@@ -217,8 +228,7 @@ public class TokenRollPopupUI : MonoBehaviour
         {
             if (state.Object != null && state.Object.HasInputAuthority)
             {
-                Debug.Log($"[TokenRollPopupUI] Надсилання IsEnergyConfirmed для гравця: {state.Nickname}");
-                state.SetEnergyConfirmed(true);
+                                state.SetEnergyConfirmed(true);
                 confirmed = true;
                 break;
             }
@@ -226,7 +236,7 @@ public class TokenRollPopupUI : MonoBehaviour
 
         if (!confirmed)
         {
-            Debug.LogError("[TokenRollPopupUI] Не знайдено локального NetworkPlayerState з InputAuthority!");
+            Debug.LogError("[TokenRollPopupUI] No NetworkPlayerState with input authority found.");
         }
     }
 }

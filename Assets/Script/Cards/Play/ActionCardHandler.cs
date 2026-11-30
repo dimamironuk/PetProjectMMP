@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using DG.Tweening;
 using UnityEngine;
 using Zenject;
 
@@ -123,11 +122,6 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
                 sourceIsLocal);
 
             ApplyEffects(card, context);
-            if (card.HasDamageEffect)
-            {
-                target.transform.DOKill(true);
-                target.transform.DOShakePosition(0.35f, 0.25f, 20);
-            }
         }
     }
 

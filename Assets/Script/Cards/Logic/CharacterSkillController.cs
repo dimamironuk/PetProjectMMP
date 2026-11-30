@@ -1,10 +1,11 @@
 using System.Collections.Generic;
-using DG.Tweening;
 using UnityEngine;
 using Zenject;
 
 public class CharacterSkillController : MonoBehaviour
 {
+    [SerializeField, Min(0.05f)] private float activationLockSeconds = 0.6f;
+
     [Inject] private AbilityService abilityService;
     [Inject] private ActiveCharacterController activeCharacterController;
     [InjectOptional] private MatchNetworkController matchController;
@@ -13,9 +14,72 @@ public class CharacterSkillController : MonoBehaviour
 
     private CharacterUnit selectedSource;
     private AbilityData selectedAbility;
-    private Sequence attackSeq;
+    private float lockedUntil;
 
     public bool HasSelection => selectedSource != null && selectedAbility != null;
+
+    private PlayerBoard LocalBoard
+    {
+        get
+        {
+            if (localBoard == null)
+                localBoard = BoardLocator.ResolveLocal(null);
+
+            return localBoard;
+        }
+    }
+
+    private PlayerBoard OpponentBoard
+    {
+        get
+        {
+            if (opponentBoard == null)
+                opponentBoard = BoardLocator.ResolveOpponent(null, LocalBoard);
+
+            return opponentBoard;
+        }
+    }
+
+    public bool CanActivate(CharacterUnit source, AbilityData ability)
+    {
+        if (source == null || !source.IsAlive || ability == null || abilityService == null)
+            return false;
+
+        if (Time.unscaledTime < lockedUntil)
+            return false;
+
+        if (activeCharacterController == null || !activeCharacterController.IsMyTurn)
+            return false;
+
+        if (activeCharacterController.LocalActiveUnit != source)
+            return false;
+
+        PlayerBoard board = LocalBoard;
+        if (board != null && !board.HasUnit(source))
+            return false;
+
+        if (!abilityService.CanPay(ability))
+            return false;
+
+        return ability.TargetType != AbilityTargetType.EnemyActive || ResolveEnemyTarget() != null;
+    }
+
+    public bool TryActivate(CharacterUnit source, AbilityData ability)
+    {
+        ResetSelection();
+
+        if (!CanActivate(source, ability))
+            return false;
+
+        selectedSource = source;
+        selectedAbility = ability;
+
+        bool executed = ExecuteSelected(ResolveAutoTarget());
+        if (!executed)
+            ResetSelection();
+
+        return executed;
+    }
 
     public void SelectAbility(CharacterUnit source, AbilityData ability)
     {
@@ -29,7 +93,7 @@ public class CharacterSkillController : MonoBehaviour
         if (activeCharacterController == null || !activeCharacterController.IsMyTurn || source == null || !source.IsAlive || ability == null)
             return;
 
-        if (localBoard != null && !localBoard.HasUnit(source)) return;
+        if (LocalBoard != null && !LocalBoard.HasUnit(source)) return;
         if (activeCharacterController.LocalActiveUnit != null && activeCharacterController.LocalActiveUnit != source) return;
 
         selectedSource = source;
@@ -64,6 +128,38 @@ public class CharacterSkillController : MonoBehaviour
         selectedAbility = null;
     }
 
+    private CharacterUnit ResolveAutoTarget()
+    {
+        switch (selectedAbility.TargetType)
+        {
+            case AbilityTargetType.Self:
+            case AbilityTargetType.AllyActive:
+                return selectedSource;
+            case AbilityTargetType.EnemyActive:
+                return ResolveEnemyTarget();
+            default:
+                return null;
+        }
+    }
+
+    private CharacterUnit ResolveEnemyTarget()
+    {
+        PlayerBoard board = OpponentBoard;
+        if (board == null) return null;
+
+        CharacterUnit active = activeCharacterController != null ? activeCharacterController.OpponentActiveUnit : null;
+        if (active != null && active.IsAlive && board.HasUnit(active))
+            return active;
+
+        foreach (CharacterUnit unit in board.Characters)
+        {
+            if (unit != null && unit.IsAlive)
+                return unit;
+        }
+
+        return null;
+    }
+
     private bool ExecuteSelected(CharacterUnit selectedTarget)
     {
         if (activeCharacterController == null || !activeCharacterController.IsMyTurn || selectedSource == null || selectedAbility == null)
@@ -82,20 +178,28 @@ public class CharacterSkillController : MonoBehaviour
         {
             if (!matchController.IsLocalPlayersTurn) return false;
 
-            int sourceSlot = localBoard != null ? localBoard.IndexOf(selectedSource) : activeCharacterController.LocalActiveSlot;
-            if (sourceSlot < 0 || !abilityService.TryPay(selectedAbility)) return false;
+            int sourceSlot = LocalBoard != null ? LocalBoard.IndexOf(selectedSource) : activeCharacterController.LocalActiveSlot;
+            if (sourceSlot < 0) return false;
 
+            lockedUntil = Time.unscaledTime + activationLockSeconds;
             matchController.RPC_RequestAbility(sourceSlot, targetSlot, 0, targetIsAlly);
             ResetSelection();
             return true;
         }
 
         List<CharacterUnit> effectTargets = ResolveLocalEffectTargets(selectedTarget);
-        bool succeeded = abilityService.TryUseTargets(selectedSource, selectedAbility, effectTargets);
-        if (!succeeded) return false;
+        CharacterUnit source = selectedSource;
+        AbilityData ability = selectedAbility;
+        if (effectTargets.Count == 0 && ability.TargetType != AbilityTargetType.Self)
+            return false;
 
-        AnimateAttack(selectedSource, selectedTarget);
         ResetSelection();
+        lockedUntil = Time.unscaledTime + activationLockSeconds;
+        abilityService.TryUseTargets(source, ability, effectTargets);
+
+        if (source != null && source.IsAlive && source.TryGetComponent<CharacterUnitView>(out CharacterUnitView sourceView))
+            sourceView.PlayAttackAnimation();
+
         return true;
     }
 
@@ -104,10 +208,13 @@ public class CharacterSkillController : MonoBehaviour
         targetIsAlly = true;
         targetSlot = -1;
 
+        PlayerBoard ownBoard = LocalBoard;
+        PlayerBoard enemyBoard = OpponentBoard;
+
         switch (selectedAbility.TargetType)
         {
             case AbilityTargetType.Self:
-                targetSlot = localBoard != null ? localBoard.IndexOf(selectedSource) : activeCharacterController.LocalActiveSlot;
+                targetSlot = ownBoard != null ? ownBoard.IndexOf(selectedSource) : activeCharacterController.LocalActiveSlot;
                 return target == null || target == selectedSource;
             case AbilityTargetType.AllAllies:
                 return true;
@@ -115,17 +222,17 @@ public class CharacterSkillController : MonoBehaviour
                 targetIsAlly = false;
                 return true;
             case AbilityTargetType.AllyActive:
-                if (target == null || localBoard == null || !localBoard.HasUnit(target)) return false;
+                if (target == null || ownBoard == null || !ownBoard.HasUnit(target)) return false;
                 targetIsAlly = true;
-                targetSlot = localBoard.IndexOf(target);
+                targetSlot = ownBoard.IndexOf(target);
                 return targetSlot >= 0;
             case AbilityTargetType.EnemyActive:
             default:
                 if (target == null) return false;
-                if (opponentBoard != null && !opponentBoard.HasUnit(target)) return false;
-                if (localBoard != null && localBoard.HasUnit(target)) return false;
+                if (enemyBoard != null && !enemyBoard.HasUnit(target)) return false;
+                if (ownBoard != null && ownBoard.HasUnit(target)) return false;
                 targetIsAlly = false;
-                targetSlot = opponentBoard != null ? opponentBoard.IndexOf(target) : -1;
+                targetSlot = enemyBoard != null ? enemyBoard.IndexOf(target) : -1;
                 return targetSlot >= 0;
         }
     }
@@ -144,10 +251,10 @@ public class CharacterSkillController : MonoBehaviour
                 if (selectedTarget != null) targets.Add(selectedTarget);
                 break;
             case AbilityTargetType.AllAllies:
-                AddUnits(localBoard, targets);
+                AddUnits(LocalBoard, targets);
                 break;
             case AbilityTargetType.AllEnemies:
-                AddUnits(opponentBoard, targets);
+                AddUnits(OpponentBoard, targets);
                 break;
         }
 
@@ -164,26 +271,8 @@ public class CharacterSkillController : MonoBehaviour
         }
     }
 
-    private void AnimateAttack(CharacterUnit attacker, CharacterUnit target)
-    {
-        if (attacker == null || target == null) return;
-
-        attackSeq?.Kill();
-        Vector3 originPos = attacker.transform.position;
-        Vector3 targetPos = target.transform.position;
-
-        attackSeq = DOTween.Sequence().SetLink(attacker.gameObject);
-        attackSeq.Append(attacker.transform.DOMove(Vector3.Lerp(originPos, targetPos, 0.4f), 0.15f).SetEase(Ease.OutCubic));
-        attackSeq.AppendCallback(() =>
-        {
-            if (target != null)
-                target.transform.DOShakePosition(0.3f, 0.3f, 20).SetLink(target.gameObject);
-        });
-        attackSeq.Append(attacker.transform.DOMove(originPos, 0.2f).SetEase(Ease.InCubic));
-    }
-
     private void OnDestroy()
     {
-        attackSeq?.Kill();
+        ResetSelection();
     }
 }

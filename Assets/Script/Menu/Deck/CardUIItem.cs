@@ -30,6 +30,7 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private bool isHovered;
     private bool isPressed;
     private Tween visualTween;
+    private Action<CardUIItem> clickCallback;
 
     public CardData CardData { get; private set; }
     public CardData Card => CardData;
@@ -114,6 +115,8 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
         if (actionButton == null)
             actionButton = GetComponent<Button>();
+        if (actionButton == null)
+            actionButton = GetComponentInChildren<Button>(true);
 
         if (canvasGroup == null)
             canvasGroup = GetComponent<CanvasGroup>();
@@ -121,12 +124,40 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private void BindButton(Action<CardUIItem> onClick)
     {
+        clickCallback = onClick;
+
+        if (actionButton == null)
+            actionButton = GetComponentInChildren<Button>(true);
+
+        if (actionButton == null)
+        {
+            actionButton = GetComponent<Button>();
+            if (actionButton == null)
+                actionButton = gameObject.AddComponent<Button>();
+        }
+
         if (actionButton == null)
             return;
 
-        actionButton.onClick.RemoveAllListeners();
-        if (onClick != null)
-            actionButton.onClick.AddListener(() => onClick.Invoke(this));
+        actionButton.enabled = true;
+        actionButton.interactable = true;
+
+        if (actionButton.targetGraphic == null)
+        {
+            Graphic target = GetComponent<Graphic>();
+            if (target == null && cardIcon != null)
+                target = cardIcon;
+            actionButton.targetGraphic = target;
+        }
+
+        actionButton.onClick.RemoveListener(HandleActionButtonClicked);
+        actionButton.onClick.AddListener(HandleActionButtonClicked);
+    }
+
+    private void HandleActionButtonClicked()
+    {
+        if (isActiveAndEnabled && CardData != null)
+            clickCallback?.Invoke(this);
     }
 
     private void HideLegacyElements()
