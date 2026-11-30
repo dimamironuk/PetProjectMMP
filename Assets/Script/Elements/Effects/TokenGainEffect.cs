@@ -7,6 +7,9 @@ public class TokenGainEffect : ReactionEffect
     [SerializeField] private bool useSourceElement = true;
 
     public int Amount => amount;
+    public override string GetDescriptionAtLevel(int level) => useSourceElement
+        ? $"Gain {amount} token(s) matching your active character's element."
+        : $"Gain {amount} token(s).";
 
     public override void Apply(in CardEffectContext context)
     {

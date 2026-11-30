@@ -110,7 +110,8 @@ public class MatchResultController : MonoBehaviour
         ResolvePlayerNames(out string localName, out string opponentName);
 
         if (resultTitleText != null)
-            resultTitleText.text = isWinner ? "VICTORY!" : "DEFEAT!";
+            resultTitleText.text = isWinner ? "VICTORY!" : "LOSS!";
+        if (resultTitleText != null) resultTitleText.gameObject.SetActive(true);
         if (resultSubtitleText != null)
             resultSubtitleText.text = isWinner ? $"{localName} defeated {opponentName}" : $"{opponentName} defeated {localName}";
         if (localPlayerNameText != null)
@@ -294,7 +295,9 @@ public class MatchResultController : MonoBehaviour
         if (resultCanvasGroup == null && resultOverlay != null)
             resultCanvasGroup = GetOrAddCanvasGroup(resultOverlay);
         if (resultTitleText == null)
-            resultTitleText = FindText(root, "ResultTitleText", "ResultTitle", "TitleText");
+            resultTitleText = FindText(root, "ResultTitleText", "ResultTitle", "OutcomeText", "ResultOutcomeText", "VictoryDefeatText", "MatchOutcomeText", "TitleText");
+        if (resultTitleText == null)
+            resultTitleText = FindOutcomeText(root);
         if (resultSubtitleText == null)
             resultSubtitleText = FindText(root, "ResultSubtitleText", "SubtitleText", "ResultDescriptionText");
         if (localPlayerNameText == null)
@@ -328,7 +331,36 @@ public class MatchResultController : MonoBehaviour
                 victoryGlowCanvasGroup = GetOrAddCanvasGroup(victoryGlow);
             if (victoryGlowTransform == null)
                 victoryGlowTransform = victoryGlow.transform as RectTransform;
+
+            if (resultTitleText != null && resultTitleText.transform.IsChildOf(victoryGlow.transform))
+            {
+                Transform safeParent = resultContent != null ? resultContent : (resultOverlay != null ? resultOverlay.transform : transform);
+                resultTitleText.transform.SetParent(safeParent, true);
+            }
         }
+
+        if (resultTitleText == null)
+            Debug.LogWarning("[MatchResultController] Outcome title TMP is not assigned. Name the title object ResultTitleText or assign it in Inspector.", this);
+    }
+
+    private static TMP_Text FindOutcomeText(Transform root)
+    {
+        if (root == null) return null;
+        TMP_Text[] texts = root.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < texts.Length; i++)
+        {
+            if (texts[i] == null) continue;
+            string value = texts[i].text != null ? texts[i].text.Trim() : string.Empty;
+            string objectName = texts[i].gameObject.name;
+            if (value.IndexOf("VICTORY", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                value.IndexOf("DEFEAT", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                value.IndexOf("LOSS", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                objectName.IndexOf("Outcome", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                objectName.IndexOf("Victory", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                objectName.IndexOf("Defeat", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return texts[i];
+        }
+        return null;
     }
 
     private static Transform FindTransform(Transform root, params string[] names)

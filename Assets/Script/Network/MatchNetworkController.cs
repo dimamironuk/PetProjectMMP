@@ -57,6 +57,7 @@ public class MatchNetworkController : NetworkBehaviour
     private PlayerBoard resolvedOpponentBoard;
     private readonly Dictionary<PlayerBoard, int> peakAliveUnits = new Dictionary<PlayerBoard, int>();
     private readonly List<NetworkPlayerState> playerStates = new List<NetworkPlayerState>();
+    private readonly HashSet<NetworkPlayerState> invalidSquadWarnings = new HashSet<NetworkPlayerState>();
     private readonly List<NetworkPlayerState> orderedStates = new List<NetworkPlayerState>();
     private readonly List<PlayerBoard> orderedBoards = new List<PlayerBoard>();
     private TickTimer boardSyncTimer;
@@ -74,6 +75,15 @@ public class MatchNetworkController : NetworkBehaviour
         playerStates.Clear();
         playerStates.AddRange(FindObjectsByType<NetworkPlayerState>(FindObjectsSortMode.None));
 
+#if UNITY_EDITOR
+        EditorMatchDebugPanel debugPanel = GetComponent<EditorMatchDebugPanel>();
+        if (debugPanel == null)
+        {
+            debugPanel = gameObject.AddComponent<EditorMatchDebugPanel>();
+            debugPanel.Initialize(this);
+        }
+#endif
+
         if (!HasStateAuthority) return;
 
         CurrentRound = 0;
@@ -90,6 +100,7 @@ public class MatchNetworkController : NetworkBehaviour
         NetworkPlayerState.StateSpawned -= OnStateSpawned;
         NetworkPlayerState.StateDespawned -= OnStateDespawned;
         playerStates.Clear();
+        invalidSquadWarnings.Clear();
         peakAliveUnits.Clear();
     }
 
@@ -161,6 +172,7 @@ public class MatchNetworkController : NetworkBehaviour
     private void OnStateDespawned(NetworkPlayerState state)
     {
         playerStates.Remove(state);
+        invalidSquadWarnings.Remove(state);
     }
 
     private bool TryGetPlayers(out PlayerRef p1, out PlayerRef p2)
@@ -186,13 +198,43 @@ public class MatchNetworkController : NetworkBehaviour
 
         for (int i = 0; i < playerStates.Count; i++)
         {
-            if (playerStates[i] == null || !playerStates[i].IsReady)
+            NetworkPlayerState state = playerStates[i];
+            if (state == null || !state.IsReady)
                 return;
+
+            if (!HasCompleteSquad(state))
+            {
+                if (invalidSquadWarnings.Add(state))
+                    Debug.LogError($"[MatchNetworkController] Player '{state.Nickname}' cannot start: exactly {NetworkPlayerState.SquadSize} different characters are required.", this);
+                return;
+            }
+
+            invalidSquadWarnings.Remove(state);
         }
 
         AutoSelectInitialCharacters();
         CurrentState = MatchState.MatchIntro;
         MatchIntroTimer = TickTimer.CreateFromSeconds(Runner, matchIntroDurationInSeconds);
+    }
+
+
+    private bool HasCompleteSquad(NetworkPlayerState state)
+    {
+        if (state == null) return false;
+
+        HashSet<int> uniqueCharacterIndexes = new HashSet<int>();
+
+        for (int i = 0; i < NetworkPlayerState.SquadSize; i++)
+        {
+            int characterIndex = state.Squad[i];
+            if (characterIndex < 0 || !uniqueCharacterIndexes.Add(characterIndex))
+                return false;
+
+            if (cardCatalog != null && cardCatalog.GetCharacter(characterIndex) == null)
+                return false;
+        }
+
+        return uniqueCharacterIndexes.Count == NetworkPlayerState.SquadSize;
     }
 
     private void AutoSelectInitialCharacters()
@@ -573,6 +615,8 @@ public class MatchNetworkController : NetworkBehaviour
 
         if (card is ActionCardData actionCard)
         {
+            if (!actionCard.HasEffects) return;
+
             switch (actionCard.TargetType)
             {
                 case CardTargetType.SingleAlly:
@@ -821,6 +865,48 @@ public class MatchNetworkController : NetworkBehaviour
             if (unit != null && unit.IsAlive) targets.Add(unit);
         }
     }
+
+
+#if UNITY_EDITOR
+    public void DebugForceLocalWin()
+    {
+        if (!IsNetworkReady)
+        {
+            MatchResultController localResult = FindObjectOfType<MatchResultController>();
+            if (localResult != null)
+                localResult.ProcessMatchEnd(true);
+            else
+                Debug.LogWarning("[MatchDebug] MatchResultController was not found.", this);
+            return;
+        }
+
+        if (HasStateAuthority)
+            ForceDebugMatchEnd(Runner.LocalPlayer);
+        else
+            RPC_DebugForceLocalWin(Runner.LocalPlayer);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_DebugForceLocalWin(PlayerRef requestingPlayer, RpcInfo info = default)
+    {
+        PlayerRef winner = info.Source != PlayerRef.None ? info.Source : requestingPlayer;
+        if (winner == PlayerRef.None && Runner != null)
+            winner = Runner.LocalPlayer;
+        ForceDebugMatchEnd(winner);
+    }
+
+    private void ForceDebugMatchEnd(PlayerRef winner)
+    {
+        if (!HasStateAuthority || CurrentState == MatchState.GameOver || winner == PlayerRef.None)
+            return;
+
+        WinnerPlayer = winner;
+        CurrentState = MatchState.GameOver;
+        pendingAttackTurnEnd = false;
+        pendingAttackTurnEndTimer = TickTimer.None;
+        RPC_BroadcastMatchEnd(winner);
+    }
+#endif
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_BroadcastMatchEnd(PlayerRef winner)

@@ -19,7 +19,7 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
 
     protected override bool CanPlayCard(ActionCardData card, PlayTarget target)
     {
-        if (card == null || localBoard == null) return false;
+        if (card == null || !card.HasEffects || localBoard == null) return false;
 
         switch (card.TargetType)
         {
@@ -28,7 +28,8 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
             case CardTargetType.AllAllies:
                 return HasLivingUnit(localBoard);
             case CardTargetType.SingleEnemy:
-                return target.Unit != null && target.Unit.IsAlive && !localBoard.HasUnit(target.Unit);
+                return target.Unit != null && target.Unit.IsAlive &&
+                       opponentBoard != null && opponentBoard.HasUnit(target.Unit);
             case CardTargetType.AllEnemies:
                 return HasLivingUnit(opponentBoard);
             case CardTargetType.NoTarget:
@@ -57,7 +58,7 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
         IDeck deck,
         IHand hand)
     {
-        if (card == null || card.Effects == null) return;
+        if (card == null || !card.HasEffects || card.Effects == null) return;
 
         List<CharacterUnit> targets = new List<CharacterUnit>();
         bool applyWithoutTarget = false;

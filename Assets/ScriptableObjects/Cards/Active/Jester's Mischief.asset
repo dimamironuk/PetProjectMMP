@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bced1f0c582b9e4d88a5a33a5c53b3a, type: 3}
+  m_Name: Jester's Mischief
+  m_EditorClassIdentifier: 
+  cardName: Jester's Mischief
+  icon: {fileID: 21300000, guid: 1f39a1dbad88b9f49a52e9bc1ff51d0b, type: 3}
+  cost:
+    element: {fileID: 11400000, guid: c4e0bfb2f3900fa4a8760d3636cee52a, type: 2}
+    elementAmount: 1
+    genericAmount: 0
+  rarity: 1
+  startsUnlocked: 1
+  description: Deals 1 damage immediately and at the start of the next round.
+  targetType: 2
+  effects:
+  - {fileID: 11400000, guid: 003fbb8b8c69b624f9895504e64b2b1f, type: 2}

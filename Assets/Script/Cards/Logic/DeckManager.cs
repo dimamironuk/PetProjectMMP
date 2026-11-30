@@ -25,7 +25,7 @@ public class DeckManager : MonoBehaviour, IDeck
         drawPile.Clear();
         discardPile.Clear();
 
-        IReadOnlyList<CardData> source = cards != null && cards.Count > 0 ? cards : initialDeck;
+        IReadOnlyList<CardData> source = cards ?? initialDeck;
         if (source != null)
         {
             for (int i = 0; i < source.Count; i++)

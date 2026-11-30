@@ -11,7 +11,11 @@ public class DeckBuilderUI : MonoBehaviour
     [Header("Top Navigation Tabs")]
     [SerializeField] private Button deckTabButton;
     [SerializeField] private Button resourcesTabButton;
-    [SerializeField] private GameObject deckPanel;
+    [SerializeField] private Sprite deckTabActiveSprite;
+    [SerializeField] private Sprite deckTabInactiveSprite;
+    [SerializeField] private Sprite resourcesTabActiveSprite;
+    [SerializeField] private Sprite resourcesTabInactiveSprite;
+    [SerializeField] private List<GameObject> deckPanels = new List<GameObject>();
     [SerializeField] private GameObject resourcesPanel;
 
     [Header("Top Deck UI")]
@@ -145,6 +149,7 @@ public class DeckBuilderUI : MonoBehaviour
         hasValidatedReferences = true;
 
         if (deckNameText == null) Debug.LogWarning("[DeckBuilderUI] deckNameText is unassigned in Inspector.", this);
+        if (deckPanels == null || deckPanels.Count == 0) Debug.LogWarning("[DeckBuilderUI] deckPanels is empty in Inspector. Add all objects that should be visible on the Deck tab.", this);
         if (deckSelectButtons == null || deckSelectButtons.Count == 0) Debug.LogWarning("[DeckBuilderUI] deckSelectButtons is empty in Inspector.", this);
         if (characterDeckSlots == null || characterDeckSlots.Count == 0) Debug.LogWarning("[DeckBuilderUI] characterDeckSlots is empty in Inspector.", this);
         if (supportDeckSlots == null || supportDeckSlots.Count == 0) Debug.LogWarning("[DeckBuilderUI] supportDeckSlots is empty in Inspector.", this);
@@ -250,13 +255,56 @@ public class DeckBuilderUI : MonoBehaviour
         CloseActionPopup();
         detailsPopup?.Hide();
 
-        if (deckPanel != null) deckPanel.SetActive(showDeck);
-        if (resourcesPanel != null) resourcesPanel.SetActive(!showDeck);
+        // Enable/disable every object assigned to the Deck Panels list.
+        if (deckPanels != null)
+        {
+            for (int i = 0; i < deckPanels.Count; i++)
+            {
+                if (deckPanels[i] != null)
+                    deckPanels[i].SetActive(showDeck);
+            }
+        }
+
+        if (resourcesPanel != null)
+            resourcesPanel.SetActive(!showDeck);
+
+        UpdateTabButtonSprites(showDeck);
 
         if (showDeck && hasInitialized)
         {
             RefreshUI();
         }
+    }
+
+    private void UpdateTabButtonSprites(bool showDeck)
+    {
+        SetTabButtonSprite(
+            deckTabButton,
+            showDeck ? deckTabActiveSprite : deckTabInactiveSprite);
+
+        SetTabButtonSprite(
+            resourcesTabButton,
+            showDeck ? resourcesTabInactiveSprite : resourcesTabActiveSprite);
+    }
+
+    private static void SetTabButtonSprite(Button button, Sprite sprite)
+    {
+        if (button == null || sprite == null)
+            return;
+
+        Image targetImage = button.targetGraphic as Image;
+
+        if (targetImage == null)
+            targetImage = button.GetComponent<Image>();
+
+        if (targetImage == null)
+            targetImage = button.GetComponentInChildren<Image>(true);
+
+        if (targetImage == null)
+            return;
+
+        button.transition = Selectable.Transition.None;
+        targetImage.sprite = sprite;
     }
 
     private void SetupDeckButtons()

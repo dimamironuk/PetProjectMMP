@@ -1,6 +1,7 @@
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Localization;
 using UnityEngine.UI;
 
@@ -24,70 +25,199 @@ public class MatchmakingUIController : MonoBehaviour
     [SerializeField] private SearchIconAnimator searchIconAnimator;
     [SerializeField] private MenuNavigationController navigationController;
 
+    private NetworkLauncher subscribedLauncher;
+
     private void Awake()
     {
-        if (NetworkLauncher.Instance != null)
-            launcher = NetworkLauncher.Instance;
-
-        if (launcher == null)
-            launcher = FindObjectOfType<NetworkLauncher>();
-
-        if (playButton != null && launcher != null) playButton.onClick.AddListener(launcher.FindMatch);
-        if (cancelButton != null && launcher != null) cancelButton.onClick.AddListener(launcher.CancelSearch);
-
-        if (launcher != null)
-        {
-            launcher.StatusChanged += OnStatusChanged;
-            launcher.SearchStateChanged += OnSearchStateChanged;
-        }
-
-        InitUI();
+        InitializeVisuals();
+        BindControls();
+        OnSearchStateChanged(false);
     }
 
-    private void InitUI()
+    private void OnEnable()
     {
-        if (fadeOverlay != null) fadeOverlay.alpha = 0f;
+        BindControls();
+    }
+
+    private void Start()
+    {
+        BindControls();
+
+        if (EventSystem.current == null)
+            Debug.LogError("[MatchmakingUIController] EventSystem is missing. Add an EventSystem to the menu scene.", this);
+
+        if (playButton != null)
+        {
+            Canvas canvas = playButton.GetComponentInParent<Canvas>();
+            if (canvas != null && canvas.GetComponent<GraphicRaycaster>() == null)
+                Debug.LogError("[MatchmakingUIController] The Canvas containing Play Button has no GraphicRaycaster.", canvas);
+        }
+    }
+
+    private void BindControls()
+    {
+        ResolveLauncher();
+
+        if (playButton != null)
+        {
+            playButton.onClick.RemoveListener(OnPlayButtonClicked);
+            playButton.onClick.AddListener(OnPlayButtonClicked);
+        }
+        else
+        {
+            Debug.LogError("[MatchmakingUIController] Play Button is not assigned in Inspector.", this);
+        }
+
+        if (cancelButton != null)
+        {
+            cancelButton.onClick.RemoveListener(OnCancelButtonClicked);
+            cancelButton.onClick.AddListener(OnCancelButtonClicked);
+        }
+    }
+
+    private void ResolveLauncher()
+    {
+        NetworkLauncher candidate = NetworkLauncher.Instance;
+
+        if (candidate == null)
+            candidate = FindObjectOfType<NetworkLauncher>(true);
+
+        if (candidate == null)
+            candidate = launcher;
+
+        launcher = candidate;
+
+        if (subscribedLauncher == launcher)
+            return;
+
+        if (subscribedLauncher != null)
+        {
+            subscribedLauncher.StatusChanged -= OnStatusChanged;
+            subscribedLauncher.SearchStateChanged -= OnSearchStateChanged;
+        }
+
+        subscribedLauncher = launcher;
+
+        if (subscribedLauncher != null)
+        {
+            subscribedLauncher.StatusChanged += OnStatusChanged;
+            subscribedLauncher.SearchStateChanged += OnSearchStateChanged;
+            Debug.Log("[MatchmakingUIController] NetworkLauncher connected to menu UI.", this);
+        }
+        else
+        {
+            Debug.LogWarning("[MatchmakingUIController] NetworkLauncher was not found yet. It will be checked again when Play is pressed.", this);
+        }
+    }
+
+    private void InitializeVisuals()
+    {
+        if (fadeOverlay != null)
+        {
+            fadeOverlay.alpha = 0f;
+            fadeOverlay.interactable = false;
+            fadeOverlay.blocksRaycasts = false;
+        }
 
         if (statusBackground != null)
         {
             statusBackground.alpha = 0f;
+            statusBackground.interactable = false;
+            statusBackground.blocksRaycasts = false;
             statusBackground.gameObject.SetActive(false);
         }
 
-        foreach (var group in hideWhileSearching)
+        if (hideWhileSearching != null)
         {
-            if (group == null) continue;
-            group.alpha = 1f;
-            group.interactable = true;
-            group.blocksRaycasts = true;
+            foreach (CanvasGroup group in hideWhileSearching)
+            {
+                if (group == null) continue;
+                group.alpha = 1f;
+                group.interactable = true;
+                group.blocksRaycasts = true;
+            }
         }
 
-        if (statusText != null) statusText.text = string.Empty;
-        OnSearchStateChanged(false);
+        if (statusText != null)
+            statusText.text = string.Empty;
+
+        if (cancelButton != null)
+            cancelButton.gameObject.SetActive(false);
+
+        if (searchIconAnimator != null)
+            searchIconAnimator.SetActive(false);
+    }
+
+    private void OnPlayButtonClicked()
+    {
+        Debug.Log("[MatchmakingUIController] PLAY button clicked.", this);
+        ResolveLauncher();
+
+        if (launcher == null)
+        {
+            ShowLocalStatus("NetworkLauncher не знайдено. Перевір, чи він присутній у Menu Scene.");
+            Debug.LogError("[MatchmakingUIController] Matchmaking cannot start because NetworkLauncher is missing.", this);
+            return;
+        }
+
+        launcher.FindMatch();
+    }
+
+    private void OnCancelButtonClicked()
+    {
+        ResolveLauncher();
+
+        if (launcher != null)
+            launcher.CancelSearch();
+    }
+
+    private void ShowLocalStatus(string message)
+    {
+        if (statusText != null)
+            statusText.text = message;
+
+        if (statusBackground != null)
+        {
+            statusBackground.gameObject.SetActive(true);
+            statusBackground.DOKill();
+            statusBackground.DOFade(1f, statusBgFadeDuration);
+        }
     }
 
     private void OnDestroy()
     {
-        if (launcher != null)
+        if (subscribedLauncher != null)
         {
-            launcher.StatusChanged -= OnStatusChanged;
-            launcher.SearchStateChanged -= OnSearchStateChanged;
+            subscribedLauncher.StatusChanged -= OnStatusChanged;
+            subscribedLauncher.SearchStateChanged -= OnSearchStateChanged;
+            subscribedLauncher = null;
         }
+
+        if (playButton != null)
+            playButton.onClick.RemoveListener(OnPlayButtonClicked);
+
+        if (cancelButton != null)
+            cancelButton.onClick.RemoveListener(OnCancelButtonClicked);
 
         if (fadeOverlay != null) fadeOverlay.DOKill();
         if (statusBackground != null) statusBackground.DOKill();
-        foreach (var group in hideWhileSearching)
-            if (group != null) group.DOKill();
+
+        if (hideWhileSearching != null)
+        {
+            foreach (CanvasGroup group in hideWhileSearching)
+                if (group != null) group.DOKill();
+        }
     }
 
     private void OnStatusChanged(string text)
     {
-        if (statusText != null) statusText.text = text;
+        ShowLocalStatus(text);
     }
 
     private void OnSearchStateChanged(bool searching)
     {
-        if (cancelButton != null) cancelButton.gameObject.SetActive(searching);
+        if (cancelButton != null)
+            cancelButton.gameObject.SetActive(searching);
 
         if (statusText != null)
             statusText.text = searching ? GetSearchText() : string.Empty;
@@ -104,11 +234,20 @@ public class MatchmakingUIController : MonoBehaviour
     }
 
     private string GetSearchText()
-        => defaultSearchText.IsEmpty ? string.Empty : defaultSearchText.GetLocalizedString();
+    {
+        if (defaultSearchText.IsEmpty)
+            return "Пошук суперника...";
+
+        string localized = defaultSearchText.GetLocalizedString();
+        return string.IsNullOrWhiteSpace(localized) ? "Пошук суперника..." : localized;
+    }
 
     private void SetMainUiHidden(bool hidden)
     {
-        foreach (var group in hideWhileSearching)
+        if (hideWhileSearching == null)
+            return;
+
+        foreach (CanvasGroup group in hideWhileSearching)
         {
             if (group == null) continue;
 
@@ -124,6 +263,8 @@ public class MatchmakingUIController : MonoBehaviour
         if (statusBackground == null) return;
 
         statusBackground.DOKill();
+        statusBackground.interactable = false;
+        statusBackground.blocksRaycasts = false;
 
         if (visible)
         {
@@ -133,14 +274,21 @@ public class MatchmakingUIController : MonoBehaviour
         else
         {
             statusBackground.DOFade(0f, statusBgFadeDuration)
-                             .OnComplete(() => statusBackground.gameObject.SetActive(false));
+                .OnComplete(() =>
+                {
+                    if (statusBackground != null)
+                        statusBackground.gameObject.SetActive(false);
+                });
         }
     }
 
     private void SetDim(bool visible)
     {
         if (fadeOverlay == null) return;
+
         fadeOverlay.DOKill();
+        fadeOverlay.interactable = false;
+        fadeOverlay.blocksRaycasts = false;
         fadeOverlay.DOFade(visible ? fadeAlpha : 0f, fadeDuration);
     }
 }

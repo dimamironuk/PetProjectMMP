@@ -166,8 +166,12 @@ public class SettingsService : ISettingsService, IInitializable
         if (!settings.VibrationEnabled)
             return false;
 
+#if UNITY_ANDROID || UNITY_IOS
         Handheld.Vibrate();
         return true;
+#else
+        return false;
+#endif
     }
 
     private void ApplyAll()

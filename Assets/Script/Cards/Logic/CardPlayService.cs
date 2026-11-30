@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Fusion;
+using UnityEngine;
 using Zenject;
 
 public enum PlayRejectReason
@@ -37,14 +38,29 @@ public class CardPlayService
         if (card == null) return false;
 
         ICardPlayHandler handler = handlers.Find(h => h != null && h.CanHandle(card));
-        if (handler == null || !handler.CanPlay(card, target))
+        if (handler == null)
+        {
+            Debug.LogWarning($"[CardPlay] No play handler is registered for '{card.CardName}'.");
             return Reject(card, PlayRejectReason.InvalidTarget);
+        }
+
+        if (!handler.CanPlay(card, target))
+        {
+            Debug.LogWarning($"[CardPlay] '{card.CardName}' rejected: invalid target or no living source character. Target unit: {target.Unit}, slot: {target.Slot}.");
+            return Reject(card, PlayRejectReason.InvalidTarget);
+        }
 
         if (matchController != null && matchController.IsNetworkReady && !matchController.IsLocalPlayersTurn)
+        {
+            Debug.LogWarning($"[CardPlay] '{card.CardName}' rejected: it is not the local player's turn.");
             return Reject(card, PlayRejectReason.InvalidTarget);
+        }
 
         if (tokens == null || !tokens.TryPay(card.Cost))
+        {
+            Debug.LogWarning($"[CardPlay] '{card.CardName}' rejected: not enough tokens for its cost.");
             return Reject(card, PlayRejectReason.NotEnoughTokens);
+        }
 
         bool sentThroughNetwork = false;
         if (matchController != null && matchController.IsNetworkReady && (card is ActionCardData || card is PassiveCardData))

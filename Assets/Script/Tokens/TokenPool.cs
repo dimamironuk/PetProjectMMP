@@ -27,7 +27,7 @@ public class TokenPool : ITokenPool
         pendingRoll.Clear();
         if (settings == null || settings.Elements == null || settings.Elements.Count == 0) return pendingRoll;
 
-        int amount = Mathf.Min(settings.TokensPerRound, Mathf.Max(0, settings.MaxTokens - tokens.Count));
+        int amount = Mathf.Max(0, settings.TokensPerRound);
 
         for (int i = 0; i < amount; i++)
             pendingRoll.Add(settings.Elements[rng.Next(settings.Elements.Count)]);
@@ -52,8 +52,17 @@ public class TokenPool : ITokenPool
     public void ConfirmRoll()
     {
         int limit = settings != null ? settings.MaxTokens : int.MaxValue;
-        for (int i = 0; i < pendingRoll.Count && tokens.Count < limit; i++)
+        for (int i = 0; i < pendingRoll.Count; i++)
+        {
+            if (tokens.Count >= limit)
+            {
+                ElementData surplus = FindMostCommon();
+                if (surplus == null) break;
+                tokens.Remove(surplus);
+            }
+
             tokens.Add(pendingRoll[i]);
+        }
 
         pendingRoll.Clear();
         SortTokens();
@@ -91,6 +100,14 @@ public class TokenPool : ITokenPool
 
         RemoveOfType(cost.element, cost.elementAmount);
         RemoveGeneric(cost.genericAmount);
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool TryRemoveAt(int index)
+    {
+        if (index < 0 || index >= tokens.Count) return false;
+        tokens.RemoveAt(index);
         Changed?.Invoke();
         return true;
     }

@@ -8,6 +8,7 @@ using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
+using Zenject;
 
 public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 {
@@ -23,6 +24,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public event Action<string> StatusChanged;
     public event Action<bool> SearchStateChanged;
 
+    private DeckBuildingService deckBuildingService;
     private NetworkRunner runner;
     private GameObject runnerObject;
     private bool searching;
@@ -43,11 +45,79 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        EnsureDeckBuildingService();
+    }
+
+    [Inject]
+    public void Construct(DeckBuildingService service)
+    {
+        deckBuildingService = service;
+    }
+
+    private void EnsureDeckBuildingService()
+    {
+        if (deckBuildingService != null) return;
+
+        SceneContext sceneContext = FindObjectOfType<SceneContext>();
+        if (sceneContext != null && sceneContext.Container != null)
+        {
+            try
+            {
+                sceneContext.Container.Inject(this);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[NetworkLauncher] SceneContext injection failed: {exception.Message}", this);
+            }
+        }
+
+        if (deckBuildingService == null && ProjectContext.HasInstance)
+        {
+            try
+            {
+                ProjectContext.Instance.Container.Inject(this);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[NetworkLauncher] ProjectContext injection failed: {exception.Message}", this);
+            }
+        }
+    }
+
+    private bool TryValidateActiveDeck()
+    {
+        EnsureDeckBuildingService();
+
+        if (deckBuildingService == null)
+        {
+            PublishValidationMessage("Не вдалося перевірити активну колоду. Перезапусти меню.");
+            Debug.LogError("[NetworkLauncher] DeckBuildingService is unavailable. Matchmaking was blocked.", this);
+            return false;
+        }
+
+        int characterCount = deckBuildingService.GetEquippedCharacterCount();
+        int requiredCount = DeckBuildingService.MAX_CHARACTERS;
+
+        if (characterCount != requiredCount)
+        {
+            string message = $"Для початку бою активна колода має містити рівно {requiredCount} персонажів. Зараз: {characterCount}/{requiredCount}. Додай відсутніх персонажів. Карти дії необов'язкові.";
+            PublishValidationMessage(message);
+            return false;
+        }
+
+        return true;
+    }
+
+    private void PublishValidationMessage(string message)
+    {
+        Debug.LogWarning($"[NetworkLauncher] {message}", this);
+        StatusChanged?.Invoke(message);
     }
 
     public async void FindMatch()
     {
         if (searching) return;
+        if (!TryValidateActiveDeck()) return;
         searching = true;
         arenaLoading = false;
         SearchStateChanged?.Invoke(true);
@@ -77,7 +147,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
                 break;
             }
 
-            if (!runner.IsServer)
+            if (!runner.IsSharedModeMasterClient)
             {
                 SetStatus("net_opponent_found_loading");
                 break;
@@ -135,9 +205,10 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         var sceneManager = runnerObject.AddComponent<NetworkSceneManagerDefault>();
 
         SetStatus("net_connecting");
+        Debug.Log("[NetworkLauncher] Starting Photon Fusion in Shared Mode.", this);
         var result = await runner.StartGame(new StartGameArgs
         {
-            GameMode = GameMode.AutoHostOrClient,
+            GameMode = GameMode.Shared,
             PlayerCount = maxPlayers,
             SceneManager = sceneManager
         });
@@ -228,7 +299,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnPlayerJoined(NetworkRunner r, PlayerRef player)
     {
-        if (!r.IsServer || arenaLoading) return;
+        if (!r.IsSharedModeMasterClient || arenaLoading) return;
 
         if (r.ActivePlayers.Count() >= maxPlayers)
         {

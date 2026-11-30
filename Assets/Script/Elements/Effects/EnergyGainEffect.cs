@@ -7,6 +7,7 @@ public class EnergyGainEffect : ReactionEffect
     [SerializeField] private bool useSourceElement = true;
 
     public int Amount => amount;
+    public override string GetDescriptionAtLevel(int level) => $"Gain {amount} energy token(s).";
 
     public override void Apply(in CardEffectContext context)
     {

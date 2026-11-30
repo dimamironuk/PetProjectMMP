@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bced1f0c582b9e4d88a5a33a5c53b3a, type: 3}
+  m_Name: Crown & Jester
+  m_EditorClassIdentifier: 
+  cardName: Ringmaster's Strike
+  icon: {fileID: 21300000, guid: b185213886d8917449cd3f3c163cee42, type: 3}
+  cost:
+    element: {fileID: 11400000, guid: 6c5341bf93fbea04597a6e4b55fe3e11, type: 2}
+    elementAmount: 1
+    genericAmount: 1
+  rarity: 2
+  startsUnlocked: 1
+  description: All allies gain +1 attack damage for 2 rounds.
+  targetType: 1
+  effects:
+  - {fileID: 11400000, guid: 229955677b59c1742a33b29499cd1133, type: 2}

@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using Zenject;
 
 public class HandManager : MonoBehaviour, IHand
@@ -23,12 +25,45 @@ public class HandManager : MonoBehaviour, IHand
     {
         if (data == null || cardPrefab == null || handContainer == null || !HasSpace) return;
 
-        GameObject obj = container.InstantiatePrefab(cardPrefab, handContainer);
+        GameObject obj = container != null
+            ? container.InstantiatePrefab(cardPrefab, handContainer)
+            : Instantiate(cardPrefab, handContainer);
+
         if (!obj.TryGetComponent<CardUI>(out var ui))
         {
+            Debug.LogError("[HandManager] Card prefab is missing CardUI on its root object.", obj);
             Destroy(obj);
             return;
         }
+
+        CardDragHandler dragHandler = obj.GetComponent<CardDragHandler>();
+        if (dragHandler == null)
+        {
+            dragHandler = obj.AddComponent<CardDragHandler>();
+            if (container != null)
+                container.Inject(dragHandler);
+        }
+
+        CanvasGroup canvasGroup = obj.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+            canvasGroup = obj.AddComponent<CanvasGroup>();
+        canvasGroup.blocksRaycasts = true;
+        canvasGroup.interactable = true;
+
+        LayoutElement layoutElement = obj.GetComponent<LayoutElement>();
+        if (layoutElement == null)
+            layoutElement = obj.AddComponent<LayoutElement>();
+
+        Graphic[] graphics = obj.GetComponentsInChildren<Graphic>(true);
+        for (int i = 0; i < graphics.Length; i++)
+            graphics[i].raycastTarget = true;
+
+        Canvas cardCanvas = obj.GetComponentInParent<Canvas>();
+        if (cardCanvas != null && cardCanvas.rootCanvas.GetComponent<GraphicRaycaster>() == null)
+            cardCanvas.rootCanvas.gameObject.AddComponent<GraphicRaycaster>();
+
+        if (EventSystem.current == null)
+            Debug.LogError("[HandManager] EventSystem is missing. Card drag input cannot work without an EventSystem and an input module.", this);
 
         ui.Setup(data);
         ui.AnimateSpawn(deckSpawnPoint != null ? deckSpawnPoint.position : handContainer.position);

@@ -1,12 +1,28 @@
 using DG.Tweening;
+using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class TokenItemUI : MonoBehaviour
+public class TokenItemUI : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] private Image icon;
 
     private ElementData shown;
+    private int index;
+    private Action<int> discardRequested;
+
+    public void Bind(int itemIndex, Action<int> onDiscardRequested)
+    {
+        index = itemIndex;
+        discardRequested = onDiscardRequested;
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.clickCount >= 2)
+            discardRequested?.Invoke(index);
+    }
 
     public void Show(ElementData element)
     {

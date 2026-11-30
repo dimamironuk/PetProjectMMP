@@ -12,5 +12,6 @@ public interface ITokenPool
     bool TryPay(CardCost cost);
     int AddTokens(ElementData element, int amount);
     int AddRandomTokens(int amount);
+    bool TryRemoveAt(int index);
     void StartRound();
 }

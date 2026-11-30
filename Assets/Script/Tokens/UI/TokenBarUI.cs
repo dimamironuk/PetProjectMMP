@@ -10,6 +10,7 @@ public class TokenBarUI : MonoBehaviour
     [SerializeField] private TMP_Text countText;
 
     [Inject] private ITokenPool pool;
+    [InjectOptional] private MatchNetworkController matchController;
 
     private readonly List<TokenItemUI> items = new();
 
@@ -20,6 +21,17 @@ public class TokenBarUI : MonoBehaviour
     }
 
     private void OnDisable() => pool.Changed -= Refresh;
+
+    private void OnDiscardRequested(int index)
+    {
+        if (matchController == null)
+            matchController = FindObjectOfType<MatchNetworkController>();
+
+        if (matchController != null && matchController.IsNetworkReady && !matchController.IsLocalPlayersTurn)
+            return;
+
+        pool.TryRemoveAt(index);
+    }
 
     private void Refresh()
     {
@@ -33,7 +45,9 @@ public class TokenBarUI : MonoBehaviour
         {
             bool active = i < tokens.Count;
             items[i].gameObject.SetActive(active);
-            if (active) items[i].Show(tokens[i]);
+            if (!active) continue;
+            items[i].Bind(i, OnDiscardRequested);
+            items[i].Show(tokens[i]);
         }
     }
 }

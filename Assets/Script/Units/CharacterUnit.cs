@@ -165,7 +165,8 @@ public class CharacterUnit : MonoBehaviour, IDamageable, IHealable
     public void ApplyShield(float amount)
     {
         if (!IsAlive || amount <= 0f) return;
-        CurrentShield += amount;
+        if (amount <= CurrentShield) return;
+        CurrentShield = amount;
         ShieldChanged?.Invoke(CurrentShield);
     }
 

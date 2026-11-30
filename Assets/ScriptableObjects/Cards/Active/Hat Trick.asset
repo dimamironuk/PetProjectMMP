@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bced1f0c582b9e4d88a5a33a5c53b3a, type: 3}
+  m_Name: Hat Trick
+  m_EditorClassIdentifier: 
+  cardName: Hat Trick
+  icon: {fileID: 21300000, guid: f840855e403bdd04485725e1aa77b616, type: 3}
+  cost:
+    element: {fileID: 11400000, guid: c4e0bfb2f3900fa4a8760d3636cee52a, type: 2}
+    elementAmount: 1
+    genericAmount: 0
+  rarity: 2
+  startsUnlocked: 1
+  description: Draw 1 card and gain 1 random token.
+  targetType: 4
+  effects:
+  - {fileID: 11400000, guid: 2c5021aaa1eba0840a1fa681fe34f4c5, type: 2}
+  - {fileID: 11400000, guid: 5f766cd656fa25b4185b00199e66e5ab, type: 2}

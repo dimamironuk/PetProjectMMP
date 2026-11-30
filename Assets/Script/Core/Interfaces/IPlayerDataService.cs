@@ -22,8 +22,11 @@ public interface IPlayerDataService
     void AddCoins(int amount);
     void AddTickets(int amount);
     int GetElementResource(ElementData element);
+    int GetElementResourceMax(ElementData element);
     void AddElementResource(ElementData element, int amount);
-    bool TrySpendUpgradeResources(ElementData element, int elementAmount, int ticketAmount);
+    bool CanPurchaseElementResource(ElementData element, int amount, int coinCost);
+    bool TryPurchaseElementResource(ElementData element, int amount, int coinCost);
+    bool TrySpendUpgradeResources(ElementData element, int elementAmount, int coinAmount);
     void Reset();
 }
 
@@ -226,7 +229,12 @@ public class PlayerDataService : IPlayerDataService
         ElementResourceState resource = Data.ElementResources[index];
         if (resource == null) return 0;
 
-        return Mathf.Max(0, resource.Amount);
+        return Mathf.Clamp(resource.Amount, 0, GetElementResourceMax(element));
+    }
+
+    public int GetElementResourceMax(ElementData element)
+    {
+        return element != null ? Mathf.Max(1, element.maxInventoryAmount) : 0;
     }
 
     public void AddElementResource(ElementData element, int amount)
@@ -235,10 +243,51 @@ public class PlayerDataService : IPlayerDataService
         EnsureInventoryInitialized();
 
         int index = FindElementResourceIndex(element);
+        int currentAmount = index >= 0 && Data.ElementResources[index] != null
+            ? Mathf.Clamp(Data.ElementResources[index].Amount, 0, GetElementResourceMax(element))
+            : 0;
+        int maxAmount = GetElementResourceMax(element);
+        long requestedAmount = (long)currentAmount + amount;
+        int nextAmount = (int)Math.Max(0L, Math.Min(maxAmount, requestedAmount));
+
+        if (nextAmount == currentAmount) return;
+
         if (index < 0)
         {
-            if (amount < 0) return;
+            if (nextAmount <= 0) return;
 
+            Data.ElementResources.Add(new ElementResourceState
+            {
+                ElementId = GetElementResourceId(element),
+                Amount = nextAmount
+            });
+        }
+        else
+        {
+            Data.ElementResources[index].Amount = nextAmount;
+        }
+
+        Save();
+        DataChanged?.Invoke();
+    }
+
+    public bool CanPurchaseElementResource(ElementData element, int amount, int coinCost)
+    {
+        if (element == null || amount <= 0 || coinCost <= 0) return false;
+
+        int currentAmount = GetElementResource(element);
+        int maxAmount = GetElementResourceMax(element);
+        return coins >= coinCost && (long)currentAmount + amount <= maxAmount;
+    }
+
+    public bool TryPurchaseElementResource(ElementData element, int amount, int coinCost)
+    {
+        if (!CanPurchaseElementResource(element, amount, coinCost)) return false;
+        EnsureInventoryInitialized();
+
+        int index = FindElementResourceIndex(element);
+        if (index < 0)
+        {
             Data.ElementResources.Add(new ElementResourceState
             {
                 ElementId = GetElementResourceId(element),
@@ -248,18 +297,20 @@ public class PlayerDataService : IPlayerDataService
         else
         {
             ElementResourceState resource = Data.ElementResources[index];
-            long nextAmount = (long)Mathf.Max(0, resource.Amount) + amount;
-            resource.Amount = (int)Math.Max(0L, Math.Min(int.MaxValue, nextAmount));
+            resource.Amount = (int)Math.Max(0L, Math.Min(GetElementResourceMax(element), (long)resource.Amount + amount));
         }
 
+        coins -= coinCost;
+        PersistCurrencies();
         Save();
         DataChanged?.Invoke();
+        return true;
     }
 
-    public bool TrySpendUpgradeResources(ElementData element, int elementAmount, int ticketAmount)
+    public bool TrySpendUpgradeResources(ElementData element, int elementAmount, int coinAmount)
     {
-        if (elementAmount < 0 || ticketAmount < 0) return false;
-        if (tickets < ticketAmount) return false;
+        if (elementAmount < 0 || coinAmount < 0) return false;
+        if (coins < coinAmount) return false;
 
         int resourceIndex = -1;
         if (elementAmount > 0)
@@ -276,9 +327,9 @@ public class PlayerDataService : IPlayerDataService
         if (elementAmount > 0)
             Data.ElementResources[resourceIndex].Amount -= elementAmount;
 
-        if (ticketAmount > 0)
+        if (coinAmount > 0)
         {
-            tickets -= ticketAmount;
+            coins -= coinAmount;
             PersistCurrencies();
         }
 

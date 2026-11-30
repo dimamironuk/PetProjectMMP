@@ -20,6 +20,7 @@ public class ActionCardData : CardData
 
     public CardTargetType TargetType => targetType;
     public IReadOnlyList<CardEffectData> Effects => effects;
+    public bool HasEffects => effects != null && effects.Exists(effect => effect != null);
     public bool HasDamageEffect => effects != null && HasDamage(effects);
 
     public float GetDamageAtLevel(int level)
@@ -31,10 +32,34 @@ public class ActionCardData : CardData
         {
             CardEffectData effect = effects[i];
             if (effect != null && effect.IsDamageEffect)
-                damage += effect.GetDamageAmount();
+                damage += effect.GetDamageAmountAtLevel(level);
         }
 
         return Mathf.Max(0f, damage);
+    }
+
+    public string GetEffectSummaryAtLevel(int level)
+    {
+        if (effects == null || effects.Count == 0) return string.Empty;
+
+        System.Text.StringBuilder builder = new System.Text.StringBuilder();
+        for (int i = 0; i < effects.Count; i++)
+        {
+            CardEffectData effect = effects[i];
+            if (effect == null) continue;
+
+            string summary = effect.GetDescriptionAtLevel(level);
+            if (string.IsNullOrWhiteSpace(summary)) continue;
+            if (builder.Length > 0) builder.Append('\n');
+            builder.Append("• ").Append(summary.Trim());
+        }
+
+        return builder.ToString();
+    }
+
+    private void OnValidate()
+    {
+        effects ??= new List<CardEffectData>();
     }
 
     private static bool HasDamage(IReadOnlyList<CardEffectData> source)

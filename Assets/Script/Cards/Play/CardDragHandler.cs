@@ -4,59 +4,123 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Zenject;
 
+[DisallowMultipleComponent]
 [RequireComponent(typeof(CardUI), typeof(CanvasGroup), typeof(LayoutElement))]
 public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [SerializeField] private CardHoverAnimation hover;
+    [SerializeField] private bool logDragDiagnostics;
 
-    [Inject] private CardPlayService playService;
-    [Inject] private ActiveCharacterController activeCharacterController;
-    [Inject] private IBoard localBoard;
+    [InjectOptional] private CardPlayService playService;
+    [InjectOptional] private ActiveCharacterController activeCharacterController;
+    [InjectOptional] private IBoard localBoard;
     [InjectOptional(Id = BoardIds.Opponent)] private PlayerBoard opponentBoard;
 
-    private readonly List<RaycastResult> hits = new List<RaycastResult>();
-
+    private readonly List<RaycastResult> uiHits = new List<RaycastResult>();
     private CardUI card;
-    private CanvasGroup group;
+    private CanvasGroup canvasGroup;
     private LayoutElement layoutElement;
     private RectTransform rect;
     private RectTransform canvasRect;
     private Transform homeParent;
     private int homeIndex;
-    private Vector2 size;
+    private bool isDragging;
+    private bool attemptedDependencyInjection;
+    private Vector2 originalSizeDelta;
+    private Vector2 originalAnchorMin;
+    private Vector2 originalAnchorMax;
+    private Vector2 originalPivot;
+    private Vector2 originalAnchoredPosition;
+    private Quaternion originalLocalRotation;
+    private Vector3 originalLocalScale;
 
     private void Awake()
     {
-        card = GetComponent<CardUI>();
-        group = GetComponent<CanvasGroup>();
-        layoutElement = GetComponent<LayoutElement>();
-        rect = (RectTransform)transform;
-        if (hover == null) hover = GetComponent<CardHoverAnimation>();
+        CacheReferences();
+    }
 
+    private void CacheReferences()
+    {
+        ResolveDependencies();
+        if (card == null) card = GetComponent<CardUI>();
+        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (layoutElement == null) layoutElement = GetComponent<LayoutElement>();
+        if (rect == null) rect = transform as RectTransform;
+        if (hover == null) hover = GetComponent<CardHoverAnimation>();
+        ResolveCanvas();
+    }
+
+    private void ResolveDependencies()
+    {
+        if (playService != null && localBoard != null)
+            return;
+        if (attemptedDependencyInjection)
+            return;
+
+        attemptedDependencyInjection = true;
+        SceneContext sceneContext = FindObjectOfType<SceneContext>();
+        if (sceneContext != null && sceneContext.Container != null)
+            sceneContext.Container.Inject(this);
+
+        if ((playService == null || localBoard == null) && ProjectContext.HasInstance)
+            ProjectContext.Instance.Container.Inject(this);
+    }
+
+    private void ResolveCanvas()
+    {
         Canvas canvas = GetComponentInParent<Canvas>();
-        if (canvas != null) canvasRect = (RectTransform)canvas.rootCanvas.transform;
+        if (canvas != null)
+            canvasRect = canvas.rootCanvas.transform as RectTransform;
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (activeCharacterController != null && !activeCharacterController.IsMyTurn) return;
+        CacheReferences();
+
+        if (isDragging || card == null || canvasGroup == null || layoutElement == null || rect == null)
+            return;
+
+        if (activeCharacterController != null && !activeCharacterController.IsMyTurn)
+        {
+            if (logDragDiagnostics) Debug.Log("[CardDrag] Cannot drag: it is not the local player's turn.", this);
+            return;
+        }
+
+        if (EventSystem.current == null)
+        {
+            Debug.LogError("[CardDrag] EventSystem is missing from the scene.", this);
+            return;
+        }
+
+        if (canvasRect == null)
+            ResolveCanvas();
 
         if (canvasRect == null)
         {
-            Canvas canvas = GetComponentInParent<Canvas>();
-            if (canvas == null) return;
-            canvasRect = (RectTransform)canvas.rootCanvas.transform;
+            Debug.LogError("[CardDrag] Card is not under a Canvas.", this);
+            return;
         }
 
         homeParent = rect.parent;
-        homeIndex = rect.GetSiblingIndex();
-        size = rect.rect.size;
+        if (homeParent == null) return;
 
+        homeIndex = rect.GetSiblingIndex();
+        originalSizeDelta = rect.sizeDelta;
+        originalAnchorMin = rect.anchorMin;
+        originalAnchorMax = rect.anchorMax;
+        originalPivot = rect.pivot;
+        originalAnchoredPosition = rect.anchoredPosition;
+        originalLocalRotation = rect.localRotation;
+        originalLocalScale = rect.localScale;
+
+        isDragging = true;
         layoutElement.ignoreLayout = true;
         rect.SetParent(canvasRect, true);
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = size;
-        group.blocksRaycasts = false;
+        rect.sizeDelta = originalSizeDelta;
+        rect.SetAsLastSibling();
+        canvasGroup.blocksRaycasts = false;
+        canvasGroup.interactable = false;
 
         if (hover != null)
         {
@@ -69,26 +133,40 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (activeCharacterController != null && !activeCharacterController.IsMyTurn) return;
+        if (!isDragging) return;
         MoveTo(eventData);
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
+        if (!isDragging) return;
+        isDragging = false;
+
         if (activeCharacterController != null && !activeCharacterController.IsMyTurn)
         {
             ReturnToHand();
             return;
         }
 
+        PlayTarget target = FindTarget(eventData);
         bool overHand = homeParent is RectTransform homeRect &&
             RectTransformUtility.RectangleContainsScreenPoint(homeRect, eventData.position, eventData.pressEventCamera);
+        bool hasExplicitTarget = target.Unit != null || target.Slot != null;
 
-        PlayTarget target = FindTarget(eventData);
-        group.blocksRaycasts = true;
+        canvasGroup.blocksRaycasts = true;
+        canvasGroup.interactable = true;
 
-        if (!overHand && playService != null && playService.TryPlay(card, target))
+        bool shouldAttemptPlay = !overHand || hasExplicitTarget;
+        if (shouldAttemptPlay && playService != null && playService.TryPlay(card, target))
+        {
+            if (logDragDiagnostics) Debug.Log($"[CardDrag] Played {card.CardData.CardName}.", this);
             return;
+        }
+
+        if (playService == null)
+            Debug.LogError("[CardDrag] CardPlayService was not injected. Check Zenject bindings and HandManager instantiation.", this);
+        else if (logDragDiagnostics)
+            Debug.Log($"[CardDrag] Play rejected. Target unit: {target.Unit}, slot: {target.Slot}.", this);
 
         ReturnToHand();
     }
@@ -104,32 +182,91 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     private PlayTarget FindTarget(PointerEventData eventData)
     {
-        hits.Clear();
-        if (EventSystem.current == null) return PlayTarget.None;
+        uiHits.Clear();
 
-        EventSystem.current.RaycastAll(eventData, hits);
-
-        foreach (var hit in hits)
+        if (EventSystem.current != null)
         {
-            if (hit.gameObject == null || hit.gameObject.transform.IsChildOf(transform)) continue;
-
-            CharacterUnit unit = hit.gameObject.GetComponentInParent<CharacterUnit>();
-            if (unit != null && unit.IsAlive)
+            EventSystem.current.RaycastAll(eventData, uiHits);
+            for (int i = 0; i < uiHits.Count; i++)
             {
-                if (localBoard != null && localBoard.HasUnit(unit))
-                    return PlayTarget.OnUnit(unit, true, localBoard.IndexOf(unit));
+                GameObject hitObject = uiHits[i].gameObject;
+                if (hitObject == null || hitObject.transform == transform || hitObject.transform.IsChildOf(transform))
+                    continue;
 
-                if (opponentBoard != null && opponentBoard.HasUnit(unit))
-                    return PlayTarget.OnUnit(unit, false, opponentBoard.IndexOf(unit));
+                PlayTarget target = ResolveTarget(hitObject.transform);
+                if (target.Unit != null || target.Slot != null)
+                    return target;
+            }
+        }
 
-                return PlayTarget.OnUnit(unit, false, -1);
+        Camera eventCamera = eventData.pressEventCamera != null ? eventData.pressEventCamera : Camera.main;
+        if (eventCamera != null)
+        {
+            Ray ray = eventCamera.ScreenPointToRay(eventData.position);
+            RaycastHit[] physicsHits = Physics.RaycastAll(ray, 1000f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+            System.Array.Sort(physicsHits, (a, b) => a.distance.CompareTo(b.distance));
+
+            for (int i = 0; i < physicsHits.Length; i++)
+            {
+                if (physicsHits[i].collider == null) continue;
+                PlayTarget target = ResolveTarget(physicsHits[i].collider.transform);
+                if (target.Unit != null || target.Slot != null)
+                    return target;
             }
 
-            CharacterSlot slot = hit.gameObject.GetComponentInParent<CharacterSlot>();
-            if (slot != null) return PlayTarget.OnSlot(slot);
+            RaycastHit2D[] physics2DHits = Physics2D.GetRayIntersectionAll(ray, 1000f);
+            for (int i = 0; i < physics2DHits.Length; i++)
+            {
+                if (physics2DHits[i].collider == null) continue;
+                PlayTarget target = ResolveTarget(physics2DHits[i].collider.transform);
+                if (target.Unit != null || target.Slot != null)
+                    return target;
+            }
         }
 
         return PlayTarget.None;
+    }
+
+    private PlayTarget ResolveTarget(Transform hitTransform)
+    {
+        if (hitTransform == null) return PlayTarget.None;
+
+        CharacterUnit unit = hitTransform.GetComponentInParent<CharacterUnit>();
+        if (unit != null && unit.IsAlive)
+        {
+            PlayerBoard local = ResolveLocalBoard();
+            PlayerBoard opponent = ResolveOpponentBoard(local);
+
+            if (local != null && local.HasUnit(unit))
+                return PlayTarget.OnUnit(unit, true, local.IndexOf(unit));
+
+            if (opponent != null && opponent.HasUnit(unit))
+                return PlayTarget.OnUnit(unit, false, opponent.IndexOf(unit));
+
+            return PlayTarget.OnUnit(unit, false, -1);
+        }
+
+        CharacterSlot slot = hitTransform.GetComponentInParent<CharacterSlot>();
+        if (slot != null)
+        {
+            if (slot.Unit != null && slot.Unit.IsAlive)
+                return ResolveTarget(slot.Unit.transform);
+            return PlayTarget.OnSlot(slot);
+        }
+
+        return PlayTarget.None;
+    }
+
+    private PlayerBoard ResolveLocalBoard()
+    {
+        if (localBoard is PlayerBoard playerBoard) return playerBoard;
+        return BoardLocator.ResolveLocal(null);
+    }
+
+    private PlayerBoard ResolveOpponentBoard(PlayerBoard local)
+    {
+        if (opponentBoard != null && opponentBoard != local) return opponentBoard;
+        return BoardLocator.ResolveOpponent(null, local);
     }
 
     private void ReturnToHand()
@@ -137,16 +274,29 @@ public class CardDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         if (homeParent != null)
         {
             rect.SetParent(homeParent, false);
-            rect.SetSiblingIndex(homeIndex);
+            rect.anchorMin = originalAnchorMin;
+            rect.anchorMax = originalAnchorMax;
+            rect.pivot = originalPivot;
+            rect.sizeDelta = originalSizeDelta;
+            rect.anchoredPosition = originalAnchoredPosition;
+            rect.localRotation = originalLocalRotation;
+            rect.localScale = originalLocalScale;
+            rect.SetSiblingIndex(Mathf.Clamp(homeIndex, 0, homeParent.childCount - 1));
         }
 
-        layoutElement.ignoreLayout = false;
-        group.blocksRaycasts = true;
+        if (layoutElement != null) layoutElement.ignoreLayout = false;
+        if (canvasGroup != null)
+        {
+            canvasGroup.blocksRaycasts = true;
+            canvasGroup.interactable = true;
+        }
 
         if (hover != null)
         {
             hover.enabled = true;
             hover.ResetVisual(true);
         }
+
+        homeParent = null;
     }
 }
