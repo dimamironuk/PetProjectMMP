@@ -1,191 +1,154 @@
-# Технічна документація — French Circus
+# Технічна документація
 
-## 1. Технологічний стек
+## 1. Середовище та стек
 
-### Підтверджено конфігурацією репозиторію
+| Компонент | Використання |
+|---|---|
+| Unity `2022.3.62f1` | Основний рушій |
+| C# | Gameplay, UI та сервіси |
+| URP `14.0.12` | Рендеринг |
+| Unity UI / TextMeshPro `3.0.7` | Інтерфейс і текст |
+| Unity Localization `1.5.13` | Локалізація |
+| Photon Fusion | Мережеві сесії, мережеві об'єкти та RPC |
+| PlayFab Client SDK | Автентифікація, display name і статистика трофеїв |
+| Zenject | Dependency Injection та scene/project installers |
+| DOTween | Анімації UI та бойового зворотного зв'язку |
+| ParrelSync | Локальне тестування двох клієнтів у Unity Editor |
 
-Версія редактора: **Unity 2022.3.62f1** (`ProjectSettings/ProjectVersion.txt`).
+У `Packages/manifest.json` також використовуються Unity Authentication, Cloud Save, Unity Test Framework, UGUI, Timeline та Recorder. Наявність пакета Cloud Save у залежностях не означає, що поточний `PlayerDataService` зберігає через нього інвентар: у перевіреному коді інвентар записується локально в `PlayerPrefs`.
 
-Основні залежності з `Packages/manifest.json`:
+Photon Fusion, PlayFab Client SDK, Zenject і DOTween використовуються безпосередньо в C#-коді. Їхні точні версії та спосіб встановлення залежать від SDK, що входять до репозиторію.
 
-| Пакет | Версія | Призначення |
-|---|---:|---|
-| `com.unity.render-pipelines.universal` | 14.0.12 | Universal Render Pipeline |
-| `com.unity.textmeshpro` | 3.0.7 | Текст UI |
-| `com.unity.localization` | 1.5.13 | Локалізація |
-| `com.unity.services.authentication` | 3.6.1 | Unity Authentication package |
-| `com.unity.services.cloudsave` | 3.4.2 | Unity Cloud Save package |
-| `com.unity.test-framework` | 1.1.33 | Unity Test Framework |
-| `com.unity.ugui` | 1.0.0 | Unity UI |
-| `com.unity.timeline` | 1.7.7 | Timeline |
-| `com.unity.recorder` | 4.0.3 | Запис відео/зображень у редакторі |
-| `com.veriorpies.parrelsync` | Git URL | Копії редактора для локального multiplayer-тестування |
-
-### Залежності, на які посилається код
-
-У C#-коді використовуються API таких сторонніх бібліотек:
-
-- **Photon Fusion** — `Fusion`, `NetworkBehaviour`, `NetworkRunner`, `Networked`, RPC;
-- **PlayFab Client SDK** — реєстрація, вхід і статистика гравця;
-- **Zenject** — `MonoInstaller`, `Container`, `[Inject]`;
-- **DOTween** — `DG.Tweening` для UI та бойових анімацій.
-
-Ці бібліотеки не мають окремих записів у перевіреному `Packages/manifest.json`. Перед запуском із чистого клону перевірте, що SDK фізично включені в репозиторій або доступні через окрему інструкцію імпорту. Не додавайте приватні ключі, PlayFab Title Secret або інші секрети до Git.
-
-## 2. Архітектура верхнього рівня
+## 2. Архітектура
 
 ```text
-Presentation / UI
-  ├── Menu (deck builder, settings, matchmaking, wheel)
-  ├── Cards/UI
-  ├── Tokens/UI
-  └── Fight UI (turn timer, result, intro)
+Unity UI
+  ├─ Menu / Deck Builder / Settings / Matchmaking
+  ├─ Card UI / Hand UI / Token UI
+  └─ Battle UI / Turn Timer / Match Result
           │
           ▼
-Application / Gameplay Services
-  ├── DeckBuildingService
-  ├── CardInventoryService
-  ├── CardPlayService
-  ├── AbilityService
-  ├── DeckManager / HandManager
-  ├── TokenPool
-  └── ActiveCharacterController
+Gameplay Services
+  ├─ DeckBuildingService
+  ├─ CardInventoryService
+  ├─ CardPlayService
+  ├─ AbilityService
+  ├─ DeckManager / HandManager
+  ├─ TokenPool
+  └─ ActiveCharacterController
           │
-          ├───────────────┐
-          ▼               ▼
-Domain / Data       Networking
-  ├── CardData       ├── NetworkLauncher
-  ├── AbilityData    ├── MatchNetworkController
-  ├── EffectData     ├── NetworkPlayerState
-  ├── ElementData    └── ArenaNetworkBinder
-  └── Save DTOs
+     ┌────┴─────┐
+     ▼          ▼
+Data         Networking
+  ├─ CardData   ├─ NetworkLauncher
+  ├─ AbilityData├─ NetworkPlayerState
+  ├─ CardEffect ├─ MatchNetworkController
+  ├─ ElementData└─ ArenaNetworkBinder
+  └─ Save DTOs
           │
           ▼
 Infrastructure
-  ├── PlayerDataService / PlayerPrefs
-  ├── PlayFabAuthService
-  ├── Zenject Installers
-  └── Unity packages / third-party SDKs
+  ├─ PlayerDataService / PlayerPrefs
+  ├─ PlayFabAuthService
+  ├─ Zenject Installers
+  └─ Unity / third-party SDKs
 ```
 
-Схема показує логічні шари за наданими скриптами. Це не UML-діаграма всіх runtime-залежностей.
+Схема відображає логічні зони відповідальності основних класів, а не кожен runtime-виклик.
 
-## 3. Основні модулі
+## 3. Основні модулі коду
 
 ### Core / Installers
 
-- `ProjectInstaller` реєструє глобальні сервіси: `IPlayerDataService`, `IAuthService`, `SettingsService`, `CardCatalog`, `CardInventoryService`, `DeckBuildingService`, а також опційний `AudioMixer`.
-- `GameInstaller` реєструє об'єкти конкретної бойової сцени: мережевий контролер, token settings, deck/hand manager, board-и, `TokenPool`, `AbilityService` та обробники карт.
+- `ProjectInstaller` реєструє глобальні сервіси: `IPlayerDataService`, `IAuthService`, `SettingsService`, `CardCatalog`, `CardInventoryService`, `DeckBuildingService` та опційний `AudioMixer`.
+- `GameInstaller` реєструє залежності бойової сцени: мережевий контролер, `TokenSettings`, дошки гравців, `DeckManager`, `HandManager`, `TokenPool`, обробники карт і `AbilityService`.
 
 ### Cards / Data
 
-- `CardData` — базові дані картки, ID, назва, іконка, вартість, рідкість, ознака стартового розблокування й опис.
-- `CharacterCardData` — стихія, базове HP та одне основне поле `Ability`. У коді залишено прихований legacy-список для сумісності зі старими активами.
+- `CardData` — базові дані картки, ID, назва, Sprite, вартість, рідкість, стартове розблокування й опис.
+- `CharacterCardData` — стихія, базове HP та одне посилання `AbilityData`. Прихований legacy-список зберігається для сумісності старих assets.
 - `AbilityData` — назва, опис, вартість, тип цілі та список `CardEffectData`.
-- `ActionCardData` — тип цілі та список ефектів дії.
-- `CardCatalog` — централізований каталог та пошук карток за ID.
-- `DeckSaveData` — структури збереження стану карт, колод і ресурсів.
+- `ActionCardData` — тип цілі та список спільних ефектів.
+- `CardCatalog` — каталог карт і пошук за ID.
+- `DeckSaveData` — структури збереження інвентарю, колод і стихійних ресурсів.
 
 ### Cards / Logic та Cards / Play
 
-- `DeckBuildingService` керує чотирма слотами колод, трьома персонажами й п'ятьма картами підтримки.
-- `CardInventoryService` зіставляє картки каталогу зі станом володіння та рівнями.
-- `DeckManager` керує стопкою добору й скиданням.
-- `HandManager` створює UI-картки руки та обмежує розмір руки.
-- `CardPlayService` перевіряє можливість розіграшу, тип цілі, ресурси та активний хід.
-- `AbilityService` перевіряє ціну здібності й запускає ефекти.
-- `CharacterSkillController` керує вибором здібності та цілі.
+- `DeckBuildingService` керує чотирма колодами, трьома слотами персонажів і п'ятьма слотами карт дій.
+- `CardInventoryService` керує станом володіння картками та рівнями.
+- `CardPlayService` перевіряє можливість розіграшу, ціль, хід і оплату токенами.
+- `AbilityService` перевіряє оплату здібності та застосовує список ефектів.
+- `DeckManager` керує колодою добору та скидом.
+- `HandManager` створює UI карт у руці й обмежує розмір руки.
+- `CharacterSkillController` та `ActiveCharacterController` керують вибором здібності, активного персонажа й цілі.
 
-### Elements / Effects
+### Elements / Effects та Units
 
-Уніфікована базова модель `CardEffectData` дає змогу використовувати ефекти у здібностях персонажів і картах дій.
+`CardEffectData` — спільна базова модель ефектів для здібностей і карт дій. Від неї походять ефекти шкоди, періодичної шкоди, лікування, щита, бонусу шкоди, енергії, добору карт і токенів. `CardEffectContext` передає джерело, ціль, рівень і залежності, потрібні для застосування ефекту.
 
-Основні ефекти, які є в переглянутому коді:
+`CharacterUnit` відповідає за HP, щит, отримання шкоди, лікування, періодичні ефекти та пасивні модифікатори. `CharacterUnitView` показує бойовий стан і візуальний зворотний зв'язок.
 
-- `DamageEffect`;
-- `DamageOverTimeEffect`;
-- `HealEffect`;
-- `ShieldEffect`;
-- `DamageBonusEffect`;
-- `EnergyGainEffect`;
-- `DrawCardsEffect`;
-- `TokenGainEffect`;
-- `ApplySourceElementEffect`.
+## 4. Мережева модель
 
-Кожен ефект отримує `CardEffectContext`, у якому передаються джерело, ціль, рівень здібності, бойова колода/рука та інші потрібні залежності.
+`NetworkLauncher` створює `NetworkRunner`, запускає сесію з `GameMode.AutoHostOrClient` і лімітом у два гравці, а після підключення завантажує арену.
 
-### Fight / Units
+`NetworkPlayerState` синхронізує нікнейм, трофеї, три індекси персонажів та їхні рівні, готовність, підтвердження енергії й активний слот.
 
-- `PlayerBoard` містить слоти команди та перераховує живих персонажів.
-- `CharacterSlot` створює/видаляє `CharacterUnit` у слоті.
-- `CharacterUnit` відповідає за HP, щит, отримання шкоди, лікування, періодичні ефекти та пасивки.
-- `CharacterUnitView` оновлює вигляд персонажа та UI-відгук на шкоду, лікування й щит.
+`MatchNetworkController` керує станами:
 
-## 4. Мережевий сценарій
+- `Preparation` — підготовка гравців;
+- `MatchIntro` — вступний екран матчу;
+- `EnergyRoll` — формування та підтвердження токенів;
+- `PlayerTurn` — хід активного гравця;
+- `RoundEnd` — завершення раунду;
+- `GameOver` — завершений матч.
 
-Код використовує Photon Fusion API. `NetworkLauncher` створює `NetworkRunner`, запускає сесію з `GameMode.AutoHostOrClient` і лімітом `PlayerCount = 2`, а після підключення двох гравців завантажує сцену арени.
+Запити дій передаються через RPC до `State Authority`. Авторитетна сторона перевіряє стан матчу, активного гравця, цілі та оплату, після чого розсилає результат клієнтам.
 
-`NetworkPlayerState` синхронізує через мережу:
+## 5. Модель даних і ScriptableObject
 
-- нікнейм;
-- кількість трофеїв;
-- три індекси персонажів та їхні рівні;
-- готовність гравця;
-- підтвердження набору енергії;
-- активний слот персонажа.
+Основний контент зберігається в ScriptableObject:
 
-`MatchNetworkController` містить мережеві стани `Preparation`, `MatchIntro`, `EnergyRoll`, `PlayerTurn`, `RoundEnd`, `GameOver`. Авторитетний стан матчу обробляє State Authority; запити гравців передаються RPC.
-
-Перемога визначається, коли на одній зі сторін не залишається живих персонажів.
-
-## 5. Збереження даних
-
-У переглянутій реалізації `PlayerDataService` використовує `PlayerPrefs`:
-
-| Дані | Місце збереження в коді |
+| Тип | Призначення |
 |---|---|
-| Інвентар, рівні карт, колоди, вибрана колода, стихійні ресурси | JSON у `PlayerPrefs` під ключем `player_inventory_data` |
-| Монети | `PlayerPrefs` ключ `player.coins` |
-| Квитки | `PlayerPrefs` ключ `player.tickets` |
-| Налаштування | JSON-файл `game_settings.json` у `Application.persistentDataPath` |
-| Device ID для відновлення сесії PlayFab | `PlayerPrefs` |
-| Трофеї | PlayFab Player Statistics (`Trophies`) після успішної авторизації |
+| `CardCatalog` | Єдиний каталог карт |
+| `CharacterCardData` | Персонаж, стихія, HP та здібність |
+| `AbilityData` | Єдина здібність персонажа |
+| `ActionCardData` | Карта дії та її ефекти |
+| `PassiveCardData` | Пасивна карта |
+| `ElementData` | Стихія та її ідентичність |
+| `TokenSettings` | Набір стихій, кількість і ліміт токенів |
+| `CardEffectData` | Повторно використовувані ігрові ефекти |
 
-**Обмеження:** локальні `PlayerPrefs` не синхронізують прогрес між різними пристроями/акаунтами. Наявність Unity Cloud Save у manifest не означає, що поточний `PlayerDataService` уже використовує Cloud Save.
+Параметри сили ефекту можуть масштабуватися з рівнем джерела. У базовому `CardEffectData` початкове зростання за рівень задано як 15%; конкретний asset може перевизначити це значення в Inspector.
 
-## 6. Дані ScriptableObject
+## 6. Збереження
 
-Контент і налаштування відокремлені від runtime-логіки через ScriptableObject:
+| Дані | Місце збереження |
+|---|---|
+| Інвентар, рівні карт, чотири колоди, вибрана колода, ресурси стихій і золото | JSON у `PlayerPrefs`, ключ `player_inventory_data` |
+| Монети | `PlayerPrefs`, ключ `player.coins` |
+| Квитки | `PlayerPrefs`, ключ `player.tickets` |
+| Налаштування | `game_settings.json` у `Application.persistentDataPath` |
+| Ідентифікатор пристрою для входу PlayFab | `PlayerPrefs` |
+| Трофеї | PlayFab Player Statistics, статистика `Trophies` |
+| Стан щоденного обертання колеса | `PlayerPrefs`, ключі `fortune_wheel.last_spin_utc_ticks` і `fortune_wheel.pending_reward_index` |
 
-- `CardCatalog` — картки;
-- `CharacterCardData` — персонажі;
-- `AbilityData` — здібності;
-- `ActionCardData` та `PassiveCardData` — інші типи карт;
-- `ElementData` — стихії;
-- `TokenSettings` — параметри генерації токенів;
-- `CardEffectData`-похідні — ефекти.
+Локальний `PlayerPrefs` не забезпечує синхронізацію інвентарю між різними пристроями. У поточному коді PlayFab використовується для входу та статистики трофеїв; повне серверне збереження карт, колод і валют не підтверджено.
 
-У переданому `TokenSettings.asset`: 4 токени на раунд, максимум 7, перенос невитрачених токенів увімкнений.
+## 7. Технічні компроміси
 
-## 7. Ключові технічні рішення та компроміси
-
-| Рішення | Перевага | Компроміс / ризик |
+| Рішення | Перевага | Компроміс |
 |---|---|---|
-| ScriptableObject для карт і ефектів | Баланс та контент можна міняти в Inspector без зміни коду | Потрібно стежити за посиланнями, ID і міграцією assets |
-| Zenject для реєстрації сервісів | Явні залежності між системами | Неправильні bindings дають помилки під час запуску сцени |
-| Photon Fusion для мережевого матчу | Networked state та RPC для двох гравців | Потрібні тести з двома клієнтами та перевірка State Authority |
-| PlayerPrefs для локального прогресу | Просте локальне збереження прототипу | Немає надійної серверної синхронізації та захисту від підміни |
-| Окремий `CardEffectData` для здібностей і карт | Спільна реалізація ефектів | Потрібно тестувати контекст цілей і джерела для кожного ефекту |
+| ScriptableObject для карт і ефектів | Баланс змінюється в Inspector без зміни коду | Потрібно зберігати коректні посилання й ID assets |
+| Zenject | Залежності реєструються централізовано | Помилки bindings проявляються під час ініціалізації сцени |
+| Photon Fusion | Стан матчу й дії двох гравців синхронізуються мережею | Потрібні тести з двома клієнтами та перевірка State Authority |
+| PlayerPrefs | Просте локальне збереження прототипу | Немає серверної синхронізації та захисту від локальної підміни |
+| Спільний `CardEffectData` | Одна модель ефектів для здібностей і карт | Потрібно перевіряти цілі та контекст кожного ефекту |
 
-## 8. Як тестували
+## 8. Відомі технічні обмеження
 
-Фактичний статус тестів ведеться в [TESTING.md](TESTING.md). Unity Test Framework присутній у залежностях, однак окремі файли автоматичних тестів у переглянутому архіві `Assets/Script` не виявлені. До здачі необхідно зафіксувати фактичні результати чистого запуску та двоклієнтного матчу.
-
-## 9. Зовнішні SDK та передумови чистого клону
-
-Код посилається на Photon Fusion, PlayFab, Zenject та DOTween, але в перевіреному `Packages/manifest.json` для них немає окремих UPM-записів. Перед передачею іншій команді:
-
-1. Переконайтеся, що SDK присутні в репозиторії або доступні за задокументованим способом інсталяції.
-2. Запишіть точні версії SDK та джерела інсталяції: **[заповнити]**.
-3. Перевірте, що чистий клон компілюється без ручного копіювання файлів із локальної машини.
-4. Приховайте секрети й тестові облікові дані; надайте окремі інструкції для налаштування тестового середовища.
+- Автоматичні test-класи не виявлені в наданій папці `Assets/Script`.
+- Успішна компіляція чистого клону та повний Photon-матч не підтверджені результатом тестового запуску.
+- Точні версії Photon Fusion, PlayFab Client SDK, Zenject і DOTween потрібно звіряти з SDK, що фактично включені в репозиторій.
+- Для чистого клону необхідно перевірити всі зовнішні SDK, посилання ScriptableObject і налаштування сцен.
