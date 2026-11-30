@@ -21,8 +21,7 @@ public class MatchSpawner : MonoBehaviour
         }
 
         NetworkRunner runner = FindObjectOfType<NetworkRunner>();
-        if (runner == null || !runner.IsRunning || !runner.IsSharedModeMasterClient)
-            return;
+        if (runner == null || !runner.IsRunning || !runner.IsServer) return;
 
         foreach (PlayerRef player in runner.ActivePlayers)
             runner.SpawnAsync(prefab, inputAuthority: player);

@@ -16,10 +16,12 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     public static NetworkLauncher Instance { get; private set; }
 
+    [Header("Matchmaking")]
     [SerializeField] private int arenaBuildIndex = 1;
     [SerializeField] private int maxPlayers = 2;
     [SerializeField] private float minWaitSeconds = 6f;
     [SerializeField] private float maxWaitSeconds = 12f;
+    [SerializeField, Min(0f)] private float joinGraceSeconds = 0.35f;
 
     public event Action<string> StatusChanged;
     public event Action<bool> SearchStateChanged;
@@ -27,6 +29,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private DeckBuildingService deckBuildingService;
     private NetworkRunner runner;
     private GameObject runnerObject;
+
     private bool searching;
     private bool connected;
     private bool arenaLoading;
@@ -44,8 +47,11 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         Instance = this;
-        DontDestroyOnLoad(gameObject);
-        EnsureDeckBuildingService();
+
+        if (transform.parent == null)
+            DontDestroyOnLoad(gameObject);
+
+        EnsureDeckBuildingService(false);
     }
 
     [Inject]
@@ -54,9 +60,10 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         deckBuildingService = service;
     }
 
-    private void EnsureDeckBuildingService()
+    private void EnsureDeckBuildingService(bool forceRefresh)
     {
-        if (deckBuildingService != null) return;
+        if (deckBuildingService != null && !forceRefresh)
+            return;
 
         SceneContext sceneContext = FindObjectOfType<SceneContext>();
         if (sceneContext != null && sceneContext.Container != null)
@@ -86,7 +93,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private bool TryValidateActiveDeck()
     {
-        EnsureDeckBuildingService();
+        EnsureDeckBuildingService(true);
 
         if (deckBuildingService == null)
         {
@@ -98,10 +105,11 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         int characterCount = deckBuildingService.GetEquippedCharacterCount();
         int requiredCount = DeckBuildingService.MAX_CHARACTERS;
 
+        Debug.Log($"[NetworkLauncher] Active deck characters: {characterCount}/{requiredCount}.", this);
+
         if (characterCount != requiredCount)
         {
-            string message = $"Для початку бою активна колода має містити рівно {requiredCount} персонажів. Зараз: {characterCount}/{requiredCount}. Додай відсутніх персонажів. Карти дії необов'язкові.";
-            PublishValidationMessage(message);
+            PublishValidationMessage($"Для бою потрібні рівно {requiredCount} персонажі. Зараз: {characterCount}/{requiredCount}. Карти дії необов'язкові.");
             return false;
         }
 
@@ -116,100 +124,166 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     public async void FindMatch()
     {
-        if (searching) return;
-        if (!TryValidateActiveDeck()) return;
+        if (searching)
+        {
+            Debug.LogWarning("[NetworkLauncher] FindMatch ignored: search is already active.", this);
+            return;
+        }
+
+        if (transitionInProgress)
+        {
+            Debug.LogWarning("[NetworkLauncher] FindMatch ignored: menu transition is active.", this);
+            return;
+        }
+
+        if (!TryValidateActiveDeck())
+            return;
+
         searching = true;
         arenaLoading = false;
         SearchStateChanged?.Invoke(true);
 
+        try
+        {
+            await SearchLoop();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception, this);
+
+            if (this != null)
+            {
+                await ShutdownRunner();
+                EndSearch();
+                StatusChanged?.Invoke(exception.Message);
+            }
+        }
+    }
+
+    private async Task SearchLoop()
+    {
         while (searching)
         {
-            if (!await Connect())
+            bool started = await Connect();
+            if (!started)
             {
-                if (this == null) return;
+                if (this == null)
+                    return;
+
                 EndSearch();
-                break;
+                return;
             }
 
-            if (this == null) return;
+            if (this == null)
+                return;
 
             if (!searching)
             {
                 await ShutdownRunner();
-                if (this == null) return;
+                if (this == null)
+                    return;
+
                 EndSearch();
-                break;
+                return;
             }
 
-            if (runner == null)
+            if (runner == null || !runner.IsRunning)
             {
                 EndSearch();
-                break;
+                return;
             }
 
-            if (!runner.IsSharedModeMasterClient)
+            // AutoHostOrClient: one client becomes Server/Host, the other joins as Client.
+            if (!runner.IsServer)
             {
                 SetStatus("net_opponent_found_loading");
-                break;
+                return;
             }
 
             SetStatus("net_searching_opponent");
-            float wait = UnityEngine.Random.Range(minWaitSeconds, maxWaitSeconds);
-            for (float t = 0f; t < wait && searching && !arenaLoading; t += Time.unscaledDeltaTime)
+
+            float waitSeconds = UnityEngine.Random.Range(
+                Mathf.Min(minWaitSeconds, maxWaitSeconds),
+                Mathf.Max(minWaitSeconds, maxWaitSeconds));
+
+            float elapsed = 0f;
+            while (elapsed < waitSeconds && searching && !arenaLoading)
             {
-                if (this == null) return;
+                if (this == null || runner == null || !runner.IsRunning)
+                    return;
+
+                // Do not let the host's retry timer shut down a room after the second player joined.
+                if (TryStartArena(runner))
+                    return;
+
+                elapsed += Time.unscaledDeltaTime;
                 await Task.Yield();
             }
 
-            if (this == null) return;
-            if (!searching || arenaLoading) break;
+            if (this == null)
+                return;
+
+            if (!searching || arenaLoading)
+                return;
+
+            // Final check closes the race between the matchmaking timer and OnPlayerJoined.
+            if (TryStartArena(runner))
+                return;
+
+            if (runner != null && runner.IsRunning && runner.IsServer)
+            {
+                // Close the room first, then give already-accepted joins one short frame window.
+                try
+                {
+                    runner.SessionInfo.IsOpen = false;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning($"[NetworkLauncher] Could not close timed-out room: {exception.Message}", this);
+                }
+
+                float graceElapsed = 0f;
+                while (graceElapsed < joinGraceSeconds && searching && !arenaLoading)
+                {
+                    if (TryStartArena(runner))
+                        return;
+
+                    graceElapsed += Time.unscaledDeltaTime;
+                    await Task.Yield();
+                }
+
+                if (TryStartArena(runner))
+                    return;
+            }
+
+            if (!searching || arenaLoading)
+                return;
 
             SetStatus("net_continue_search");
             await ShutdownRunner();
-            if (this == null) return;
         }
-    }
-
-    public async void CancelSearch()
-    {
-        if (!searching) return;
-        searching = false;
-        SetStatus("net_search_cancelled");
-
-        if (connected)
-            await ShutdownRunner();
-
-        if (this == null) return;
-        EndSearch();
-    }
-
-    private void OnDestroy()
-    {
-        SceneManager.sceneLoaded -= OnReturnMenuSceneLoaded;
-        if (Instance == this)
-            Instance = null;
-        searching = false;
-        StatusChanged = null;
-        SearchStateChanged = null;
-        ResetRunner();
     }
 
     private async Task<bool> Connect()
     {
         connected = false;
+        arenaLoading = false;
 
         runnerObject = new GameObject("NetworkRunner");
-        runnerObject.transform.SetParent(transform);
+        DontDestroyOnLoad(runnerObject);
+
         runner = runnerObject.AddComponent<NetworkRunner>();
         runner.AddCallbacks(this);
-        var sceneManager = runnerObject.AddComponent<NetworkSceneManagerDefault>();
+
+        NetworkSceneManagerDefault sceneManager = runnerObject.AddComponent<NetworkSceneManagerDefault>();
 
         SetStatus("net_connecting");
-        Debug.Log("[NetworkLauncher] Starting Photon Fusion in Shared Mode.", this);
-        var result = await runner.StartGame(new StartGameArgs
+
+        StartGameResult result = await runner.StartGame(new StartGameArgs
         {
-            GameMode = GameMode.Shared,
+            GameMode = GameMode.AutoHostOrClient,
             PlayerCount = maxPlayers,
+            Scene = SceneRef.FromIndex(SceneManager.GetActiveScene().buildIndex),
             SceneManager = sceneManager
         });
 
@@ -221,14 +295,88 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         connected = true;
+        Debug.Log($"[NetworkLauncher] AutoHostOrClient connected. IsServer={runner.IsServer}, LocalPlayer={runner.LocalPlayer}.", this);
         return true;
+    }
+
+    private bool TryStartArena(NetworkRunner activeRunner)
+    {
+        if (activeRunner == null || !activeRunner.IsRunning || !activeRunner.IsServer || arenaLoading)
+            return false;
+
+        if (activeRunner.ActivePlayers.Count() < maxPlayers)
+            return false;
+
+        arenaLoading = true;
+
+        try
+        {
+            activeRunner.SessionInfo.IsOpen = false;
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"[NetworkLauncher] Could not close the full room: {exception.Message}", this);
+        }
+
+        SetStatus("net_opponent_found");
+        Debug.Log($"[NetworkLauncher] Starting arena for {activeRunner.ActivePlayers.Count()} players.", this);
+
+        activeRunner.LoadScene(SceneRef.FromIndex(arenaBuildIndex));
+        return true;
+    }
+
+    public async void CancelSearch()
+    {
+        if (!searching)
+            return;
+
+        searching = false;
+        SetStatus("net_search_cancelled");
+
+        if (runner != null)
+            await ShutdownRunner();
+
+        if (this == null)
+            return;
+
+        EndSearch();
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnReturnMenuSceneLoaded;
+
+        if (Instance == this)
+            Instance = null;
+
+        searching = false;
+        StatusChanged = null;
+        SearchStateChanged = null;
+        ResetRunner();
     }
 
     private async Task ShutdownRunner()
     {
-        if (runner == null) return;
+        NetworkRunner activeRunner = runner;
+
+        if (activeRunner == null)
+        {
+            ResetRunner();
+            return;
+        }
+
         restarting = true;
-        await runner.Shutdown();
+
+        try
+        {
+            if (activeRunner.IsRunning)
+                await activeRunner.Shutdown();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"[NetworkLauncher] Runner shutdown warning: {exception.Message}", this);
+        }
+
         ResetRunner();
         restarting = false;
     }
@@ -245,8 +393,12 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (runner != null)
             await ShutdownRunner();
 
+        if (this == null)
+            return;
+
         searchAfterMenuLoad = beginSearchingAfterLoad;
         returnMenuBuildIndex = menuBuildIndex;
+
         SceneManager.sceneLoaded -= OnReturnMenuSceneLoaded;
         SceneManager.sceneLoaded += OnReturnMenuSceneLoaded;
         SceneManager.LoadScene(returnMenuBuildIndex);
@@ -270,13 +422,18 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private IEnumerator BeginSearchAfterMenuAwake()
     {
         yield return null;
+
         if (this != null && Instance == this)
             FindMatch();
     }
 
     private void ResetRunner()
     {
-        if (runnerObject != null) Destroy(runnerObject);
+        if (runnerObject != null)
+        {
+            Destroy(runnerObject);
+        }
+
         runner = null;
         runnerObject = null;
         connected = false;
@@ -291,7 +448,11 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private void SetStatus(string key, params object[] arguments)
     {
         string text = LocalizationSettings.StringDatabase.GetLocalizedString(
-            TableName, key, null, FallbackBehavior.UseProjectSettings, arguments);
+            TableName,
+            key,
+            null,
+            FallbackBehavior.UseProjectSettings,
+            arguments);
 
         Debug.Log($"[Network] {key}: {text}");
         StatusChanged?.Invoke(text);
@@ -299,27 +460,34 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnPlayerJoined(NetworkRunner r, PlayerRef player)
     {
-        if (!r.IsSharedModeMasterClient || arenaLoading) return;
+        Debug.Log($"[NetworkLauncher] Player joined: {player}. IsServer={r.IsServer}, ActivePlayers={r.ActivePlayers.Count()}.", this);
 
-        if (r.ActivePlayers.Count() >= maxPlayers)
-        {
-            arenaLoading = true;
-            r.SessionInfo.IsOpen = false;
-            SetStatus("net_opponent_found");
-            r.LoadScene(SceneRef.FromIndex(arenaBuildIndex));
-        }
+        if (r.IsServer)
+            TryStartArena(r);
     }
 
     public void OnPlayerLeft(NetworkRunner r, PlayerRef player)
-        => Debug.Log($"Player {player} left");
+    {
+        Debug.Log($"[NetworkLauncher] Player left: {player}. ActivePlayers={r.ActivePlayers.Count()}.", this);
+
+        if (r.IsServer && searching && !arenaLoading && r.ActivePlayers.Count() < maxPlayers)
+            SetStatus("net_searching_opponent");
+    }
 
     public void OnShutdown(NetworkRunner r, ShutdownReason reason)
     {
-        if (restarting) return;
+        if (restarting)
+            return;
+
+        if (runner != null && r != runner)
+            return;
+
         bool wasSearching = searching;
         ResetRunner();
         EndSearch();
-        if (wasSearching) SetStatus("net_disconnected", reason);
+
+        if (wasSearching)
+            SetStatus("net_disconnected", reason);
     }
 
     public void OnInput(NetworkRunner runner, NetworkInput input) { }
@@ -333,8 +501,13 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) { }
     public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { }
     public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
-    public void OnSceneLoadDone(NetworkRunner runner) { }
-    public void OnSceneLoadStart(NetworkRunner runner) { }
+
+    public void OnSceneLoadDone(NetworkRunner loadedRunner)
+    {
+        Debug.Log($"[NetworkLauncher] Network scene load completed. Active scene build index: {SceneManager.GetActiveScene().buildIndex}.", this);
+    }
+
+    public void OnSceneLoadStart(NetworkRunner loadingRunner) { }
     public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
     public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
 }

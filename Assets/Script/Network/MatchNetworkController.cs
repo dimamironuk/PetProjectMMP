@@ -75,14 +75,6 @@ public class MatchNetworkController : NetworkBehaviour
         playerStates.Clear();
         playerStates.AddRange(FindObjectsByType<NetworkPlayerState>(FindObjectsSortMode.None));
 
-#if UNITY_EDITOR
-        EditorMatchDebugPanel debugPanel = GetComponent<EditorMatchDebugPanel>();
-        if (debugPanel == null)
-        {
-            debugPanel = gameObject.AddComponent<EditorMatchDebugPanel>();
-            debugPanel.Initialize(this);
-        }
-#endif
 
         if (!HasStateAuthority) return;
 
@@ -179,16 +171,15 @@ public class MatchNetworkController : NetworkBehaviour
     {
         p1 = PlayerRef.None;
         p2 = PlayerRef.None;
-        int count = 0;
+        List<PlayerRef> activePlayers = new List<PlayerRef>(Runner.ActivePlayers);
+        activePlayers.Sort((a, b) => a.RawEncoded.CompareTo(b.RawEncoded));
 
-        foreach (PlayerRef player in Runner.ActivePlayers)
-        {
-            if (count == 0) p1 = player;
-            else if (count == 1) p2 = player;
-            count++;
-        }
+        if (activePlayers.Count < 2)
+            return false;
 
-        return p1 != PlayerRef.None && p2 != PlayerRef.None;
+        p1 = activePlayers[0];
+        p2 = activePlayers[1];
+        return true;
     }
 
     private void CheckAndStartMatch()
@@ -867,46 +858,6 @@ public class MatchNetworkController : NetworkBehaviour
     }
 
 
-#if UNITY_EDITOR
-    public void DebugForceLocalWin()
-    {
-        if (!IsNetworkReady)
-        {
-            MatchResultController localResult = FindObjectOfType<MatchResultController>();
-            if (localResult != null)
-                localResult.ProcessMatchEnd(true);
-            else
-                Debug.LogWarning("[MatchDebug] MatchResultController was not found.", this);
-            return;
-        }
-
-        if (HasStateAuthority)
-            ForceDebugMatchEnd(Runner.LocalPlayer);
-        else
-            RPC_DebugForceLocalWin(Runner.LocalPlayer);
-    }
-
-    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_DebugForceLocalWin(PlayerRef requestingPlayer, RpcInfo info = default)
-    {
-        PlayerRef winner = info.Source != PlayerRef.None ? info.Source : requestingPlayer;
-        if (winner == PlayerRef.None && Runner != null)
-            winner = Runner.LocalPlayer;
-        ForceDebugMatchEnd(winner);
-    }
-
-    private void ForceDebugMatchEnd(PlayerRef winner)
-    {
-        if (!HasStateAuthority || CurrentState == MatchState.GameOver || winner == PlayerRef.None)
-            return;
-
-        WinnerPlayer = winner;
-        CurrentState = MatchState.GameOver;
-        pendingAttackTurnEnd = false;
-        pendingAttackTurnEndTimer = TickTimer.None;
-        RPC_BroadcastMatchEnd(winner);
-    }
-#endif
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_BroadcastMatchEnd(PlayerRef winner)
