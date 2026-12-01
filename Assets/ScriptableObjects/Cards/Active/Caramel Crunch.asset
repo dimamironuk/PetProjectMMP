@@ -17,7 +17,7 @@ MonoBehaviour:
   cost:
     element: {fileID: 11400000, guid: 692149b3d2996c446a1ca39f0e0fbbe9, type: 2}
     elementAmount: 1
-    genericAmount: 0
+    genericAmount: 1
   rarity: 1
   startsUnlocked: 1
   description: Draw 2 cards.

@@ -17,7 +17,7 @@ MonoBehaviour:
   cost:
     element: {fileID: 11400000, guid: aa56e762cd2e2f64980fba6b2495c7e2, type: 2}
     elementAmount: 1
-    genericAmount: 0
+    genericAmount: 1
   rarity: 0
   startsUnlocked: 1
   description: Restore 1 HP to one ally.

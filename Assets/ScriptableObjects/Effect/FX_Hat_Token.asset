@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a5f54314789d402ebd875c404d59af63, type: 3}
   m_Name: FX_Hat_Token
   m_EditorClassIdentifier: 
+  targetMode: 1
   powerGrowthPerLevel: 0.15
   amount: 1
   useSourceElement: 1

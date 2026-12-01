@@ -18,7 +18,8 @@ MonoBehaviour:
     element: {fileID: 11400000, guid: 6c5341bf93fbea04597a6e4b55fe3e11, type: 2}
     elementAmount: 1
     genericAmount: 1
-  targetType: 1
+  targetType: 0
   effects:
-  - {fileID: 11400000, guid: c75e663ad116b684da74aa43bee63290, type: 2}
+  - {fileID: 11400000, guid: f8916fb0513ea8740a08fceef0002c92, type: 2}
   - {fileID: 11400000, guid: a7264cc9e6caaa64b8c962ee9968b5cb, type: 2}
+  - {fileID: 11400000, guid: c75e663ad116b684da74aa43bee63290, type: 2}

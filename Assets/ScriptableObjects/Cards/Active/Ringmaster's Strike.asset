@@ -17,10 +17,10 @@ MonoBehaviour:
   cost:
     element: {fileID: 11400000, guid: 692149b3d2996c446a1ca39f0e0fbbe9, type: 2}
     elementAmount: 1
-    genericAmount: 0
+    genericAmount: 1
   rarity: 0
   startsUnlocked: 1
-  description: Deals 3 damage to one enemy.
+  description: Deals 2 damage to one enemy.
   targetType: 2
   effects:
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 64f2eadd78f3636459cfaf8bfaf04bec, type: 2}

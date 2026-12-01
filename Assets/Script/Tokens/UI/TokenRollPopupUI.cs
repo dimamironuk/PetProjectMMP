@@ -34,9 +34,17 @@ public class TokenRollPopupUI : MonoBehaviour
     private bool isTimerRunning;
     private bool phaseStarted;
     private bool finishing;
+    private bool diagnosticsLogged;
+    private float nextControllerSearchTime;
 
     private void Update()
     {
+        if (matchController == null && Time.unscaledTime >= nextControllerSearchTime)
+        {
+            nextControllerSearchTime = Time.unscaledTime + 0.5f;
+            matchController = FindObjectOfType<MatchNetworkController>();
+        }
+
         if (matchController != null && matchController.Runner != null)
         {
             if (matchController.CurrentState == MatchState.EnergyRoll)
@@ -69,9 +77,21 @@ public class TokenRollPopupUI : MonoBehaviour
         }
     }
 
+    private void LogDiagnostics()
+    {
+        if (diagnosticsLogged) return;
+        diagnosticsLogged = true;
+
+        if (tokenPool == null) Debug.LogError("[TokenRollPopupUI] TokenPool was not injected. Check GameInstaller binding and that this object is inside the Arena scene context.", this);
+        if (popupCanvasGroup == null) Debug.LogError("[TokenRollPopupUI] popupCanvasGroup is not assigned.", this);
+        if (rollContainer == null) Debug.LogError("[TokenRollPopupUI] rollContainer is not assigned.", this);
+        if (rollItemPrefab == null) Debug.LogError("[TokenRollPopupUI] rollItemPrefab is not assigned.", this);
+    }
+
     public void StartRollPhase()
     {
         finishing = false;
+        LogDiagnostics();
 
         if (tokenPool == null)
         {
@@ -93,6 +113,9 @@ public class TokenRollPopupUI : MonoBehaviour
         UpdateButtonState();
 
         var initialTokens = tokenPool.GenerateInitialRoll();
+        if (initialTokens.Count == 0)
+            Debug.LogError("[TokenRollPopupUI] TokenPool returned an empty roll. Check that TokenSettings is assigned in GameInstaller and has elements.", this);
+
         BuildGrid(initialTokens);
     }
 
@@ -228,7 +251,7 @@ public class TokenRollPopupUI : MonoBehaviour
         {
             if (state.Object != null && state.Object.HasInputAuthority)
             {
-                                state.SetEnergyConfirmed(true);
+                state.SetEnergyConfirmed(true);
                 confirmed = true;
                 break;
             }

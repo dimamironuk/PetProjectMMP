@@ -12,4 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc25bd2abd26d7f4bba4ec0a5fa75cb5, type: 3}
   m_Name: FX_Colette_Heal
   m_EditorClassIdentifier: 
+  targetMode: 1
+  powerGrowthPerLevel: 0.15
   healAmount: 1

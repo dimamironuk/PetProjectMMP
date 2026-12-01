@@ -559,12 +559,16 @@ public class MatchNetworkController : NetworkBehaviour
         if (sourceIsLocal && tokenPool != null)
             tokenPool.TryPay(ability.Cost);
 
-        for (int i = 0; i < effectTargets.Count; i++)
-        {
-            CharacterUnit target = effectTargets[i];
-            if (target != null && target.IsAlive)
-                AbilityService.ApplyEffectsToTarget(source, target, ability, tokenPool, sourceIsLocal, deck, hand);
-        }
+        AbilityService.ApplyAbilityEffects(
+            source,
+            ability,
+            effectTargets,
+            sourceBoard,
+            otherBoard,
+            tokenPool,
+            sourceIsLocal,
+            deck,
+            hand);
 
         if (source != null && source.IsAlive && source.TryGetComponent<CharacterUnitView>(out CharacterUnitView attackerView))
             attackerView.PlayAttackAnimation();

@@ -54,12 +54,10 @@ public class AbilityService
     {
         if (!CanUse(source, ability, target) || !TryPay(ability)) return false;
 
-        List<CharacterUnit> targets = new List<CharacterUnit>();
         CharacterUnit actualTarget = ability.TargetType == AbilityTargetType.Self ? source : target;
-        if (actualTarget != null && actualTarget.IsAlive)
-            targets.Add(actualTarget);
-
-        ApplyEffectsToTargets(source, targets, ability.Effects, tokens, true, deck, hand, source.Level);
+        List<CharacterUnit> targets = new List<CharacterUnit>();
+        AddAliveUnique(targets, actualTarget);
+        ApplyAbilityEffects(source, ability, targets, null, null, tokens, true, deck, hand);
         AbilityUsed?.Invoke(source, ability);
         return true;
     }
@@ -68,22 +66,18 @@ public class AbilityService
         CharacterUnit source,
         AbilityData ability,
         IReadOnlyList<CharacterUnit> effectTargets,
-        IReadOnlyList<CharacterUnit> ignoredLegacyPassiveTargets = null)
+        IReadOnlyList<CharacterUnit> ignoredLegacyPassiveTargets = null,
+        IBoard sourceBoard = null,
+        IBoard opponentBoard = null)
     {
         if (source == null || !source.IsAlive || ability == null || !CanPay(ability)) return false;
 
-        if (ability.TargetType == AbilityTargetType.Self)
-        {
-            if (!TryPay(ability)) return false;
-            ApplyEffectsToTarget(source, source, ability, tokens, true, deck, hand);
-            AbilityUsed?.Invoke(source, ability);
-            return true;
-        }
+        if ((effectTargets == null || effectTargets.Count == 0) && ability.TargetType != AbilityTargetType.Self)
+            return false;
 
-        if (effectTargets == null || effectTargets.Count == 0) return false;
         if (!TryPay(ability)) return false;
 
-        ApplyEffectsToTargets(source, effectTargets, ability.Effects, tokens, true, deck, hand, source.Level);
+        ApplyAbilityEffects(source, ability, effectTargets, sourceBoard, opponentBoard, tokens, true, deck, hand);
         AbilityUsed?.Invoke(source, ability);
         return true;
     }
@@ -103,6 +97,36 @@ public class AbilityService
         IHand hand = null)
     {
         ApplyEffectsToTarget(source, target, ability, tokenPool, isSourceLocal, deck, hand);
+    }
+
+    // Applies each effect to its own target group. The ability's target remains
+    // the fallback for effects whose Target Mode is AbilityTarget (0).
+    public static void ApplyAbilityEffects(
+        CharacterUnit source,
+        AbilityData ability,
+        IReadOnlyList<CharacterUnit> abilityTargets,
+        IBoard sourceBoard,
+        IBoard opponentBoard,
+        ITokenPool tokenPool = null,
+        bool isSourceLocal = true,
+        IDeck deck = null,
+        IHand hand = null)
+    {
+        if (ability == null || ability.Effects == null) return;
+
+        int abilityLevel = source != null ? source.Level : 1;
+
+        for (int i = 0; i < ability.Effects.Count; i++)
+        {
+            CardEffectData effect = ability.Effects[i];
+            if (effect == null) continue;
+
+            List<CharacterUnit> targets = ResolveEffectTargets(
+                effect.TargetMode, source, abilityTargets, sourceBoard, opponentBoard);
+
+            for (int j = 0; j < targets.Count; j++)
+                ApplySingleEffect(source, targets[j], effect, tokenPool, isSourceLocal, deck, hand, abilityLevel);
+        }
     }
 
     public static void ApplyEffectsToTarget(
@@ -156,17 +180,81 @@ public class AbilityService
             : target.transform.forward;
 
         CardEffectContext context = new CardEffectContext(
-            source,
-            target,
-            target.transform.position,
-            direction,
-            tokenPool,
-            deck,
-            hand,
-            isSourceLocal,
-            abilityLevel);
+            source, target, target.transform.position, direction, tokenPool, deck, hand, isSourceLocal, abilityLevel);
 
         for (int i = 0; i < effects.Count; i++)
             effects[i]?.Apply(context);
+    }
+
+    private static List<CharacterUnit> ResolveEffectTargets(
+        CardEffectTargetMode targetMode,
+        CharacterUnit source,
+        IReadOnlyList<CharacterUnit> abilityTargets,
+        IBoard sourceBoard,
+        IBoard opponentBoard)
+    {
+        List<CharacterUnit> result = new List<CharacterUnit>();
+
+        switch (targetMode)
+        {
+            case CardEffectTargetMode.Self:
+                AddAliveUnique(result, source);
+                break;
+
+            case CardEffectTargetMode.AllAllies:
+                AddBoardUnits(result, sourceBoard);
+                if (result.Count == 0) AddAliveUnique(result, source);
+                break;
+
+            case CardEffectTargetMode.AllEnemies:
+                AddBoardUnits(result, opponentBoard);
+                break;
+
+            case CardEffectTargetMode.AbilityTarget:
+            default:
+                if (abilityTargets != null)
+                {
+                    for (int i = 0; i < abilityTargets.Count; i++)
+                        AddAliveUnique(result, abilityTargets[i]);
+                }
+                break;
+        }
+
+        return result;
+    }
+
+    private static void AddBoardUnits(List<CharacterUnit> targets, IBoard board)
+    {
+        if (targets == null || board == null) return;
+        foreach (CharacterUnit unit in board.Characters)
+            AddAliveUnique(targets, unit);
+    }
+
+    private static void AddAliveUnique(List<CharacterUnit> targets, CharacterUnit unit)
+    {
+        if (targets == null || unit == null || !unit.IsAlive || targets.Contains(unit)) return;
+        targets.Add(unit);
+    }
+
+    private static void ApplySingleEffect(
+        CharacterUnit source,
+        CharacterUnit target,
+        CardEffectData effect,
+        ITokenPool tokenPool,
+        bool isSourceLocal,
+        IDeck deck,
+        IHand hand,
+        int abilityLevel)
+    {
+        if (target == null || !target.IsAlive || effect == null) return;
+
+        Vector3 direction = source != null
+            ? target.transform.position - source.transform.position
+            : target.transform.forward;
+
+        CardEffectContext context = new CardEffectContext(
+            source, target, target.transform.position, direction, tokenPool, deck, hand, isSourceLocal, abilityLevel);
+
+        effect.Apply(context);
     }
 }

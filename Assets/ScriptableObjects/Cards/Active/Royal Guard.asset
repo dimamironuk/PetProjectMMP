@@ -17,7 +17,7 @@ MonoBehaviour:
   cost:
     element: {fileID: 11400000, guid: 8191ffccc9a1ecd4f8f0e5f9b8c4e39c, type: 2}
     elementAmount: 1
-    genericAmount: 0
+    genericAmount: 1
   rarity: 1
   startsUnlocked: 1
   description: Grants 1 shield to one ally.

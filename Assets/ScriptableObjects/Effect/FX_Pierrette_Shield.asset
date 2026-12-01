@@ -12,4 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6023be5bdb741d8a819cb776a126a53, type: 3}
   m_Name: FX_Pierrette_Shield
   m_EditorClassIdentifier: 
+  targetMode: 1
+  powerGrowthPerLevel: 0.15
   shieldAmount: 2

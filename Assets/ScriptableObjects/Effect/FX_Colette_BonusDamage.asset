@@ -12,5 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 835f82604a574183907d4ec54d931fb1, type: 3}
   m_Name: FX_Colette_BonusDamage
   m_EditorClassIdentifier: 
+  targetMode: 2
+  powerGrowthPerLevel: 0.15
   bonusDamage: 1
   durationRounds: 2

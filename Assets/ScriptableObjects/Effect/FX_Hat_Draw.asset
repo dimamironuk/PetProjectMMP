@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 491db74242c845ada2164248a7947379, type: 3}
   m_Name: FX_Hat_Draw
   m_EditorClassIdentifier: 
+  targetMode: 1
   powerGrowthPerLevel: 0.15
   count: 1

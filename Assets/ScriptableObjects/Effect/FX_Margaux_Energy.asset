@@ -12,5 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 37d2478721194d0aa50025e63e00e7bd, type: 3}
   m_Name: FX_Margaux_Energy
   m_EditorClassIdentifier: 
-  amount: 1
+  targetMode: 1
+  powerGrowthPerLevel: 0.15
+  amount: 2
   useSourceElement: 1

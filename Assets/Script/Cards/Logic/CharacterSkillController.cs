@@ -195,7 +195,7 @@ public class CharacterSkillController : MonoBehaviour
 
         ResetSelection();
         lockedUntil = Time.unscaledTime + activationLockSeconds;
-        abilityService.TryUseTargets(source, ability, effectTargets);
+        abilityService.TryUseTargets(source, ability, effectTargets, null, LocalBoard, OpponentBoard);
 
         if (source != null && source.IsAlive && source.TryGetComponent<CharacterUnitView>(out CharacterUnitView sourceView))
             sourceView.PlayAttackAnimation();

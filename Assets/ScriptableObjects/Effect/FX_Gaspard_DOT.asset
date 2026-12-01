@@ -12,5 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b88277ce1ff4826ad97b1cd8aa7bf27, type: 3}
   m_Name: FX_Gaspard_DOT
   m_EditorClassIdentifier: 
+  targetMode: 0
+  powerGrowthPerLevel: 0.15
   damagePerRound: 1
-  durationRounds: 1
+  durationRounds: 2

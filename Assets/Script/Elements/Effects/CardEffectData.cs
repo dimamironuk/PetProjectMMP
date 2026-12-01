@@ -1,8 +1,19 @@
 using UnityEngine;
 
+public enum CardEffectTargetMode
+{
+    AbilityTarget = 0,
+    Self = 1,
+    AllAllies = 2,
+    AllEnemies = 3
+}
+
 public abstract class CardEffectData : ScriptableObject
 {
+    [SerializeField] private CardEffectTargetMode targetMode = CardEffectTargetMode.AbilityTarget;
     [SerializeField, Range(0f, 0.5f)] private float powerGrowthPerLevel = 0.15f;
+
+    public CardEffectTargetMode TargetMode => targetMode;
 
     public virtual bool IsDamageEffect => false;
     public virtual float GetDamageAmount() => 0f;

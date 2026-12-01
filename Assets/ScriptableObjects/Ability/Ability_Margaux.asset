@@ -20,5 +20,5 @@ MonoBehaviour:
     genericAmount: 1
   targetType: 0
   effects:
-  - {fileID: 11400000, guid: a8367211c0f0cde49a0971a6b24c8f8e, type: 2}
+  - {fileID: 11400000, guid: f8916fb0513ea8740a08fceef0002c92, type: 2}
   - {fileID: 11400000, guid: 938e8b5296438034996c37a8cebc65df, type: 2}

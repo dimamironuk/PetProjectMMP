@@ -156,7 +156,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.5, y: -0.4500003}
+  m_AnchoredPosition: {x: -0.5, y: -0.44999695}
   m_SizeDelta: {x: 7, y: 12.100003}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &23545253
@@ -863,7 +863,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 451.67157, y: -775}
+  m_AnchoredPosition: {x: 451.67157, y: -30}
   m_SizeDelta: {x: 903.34314, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &97805743
@@ -4907,7 +4907,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.5, y: -0.4500003}
+  m_AnchoredPosition: {x: -0.5, y: -0.44999695}
   m_SizeDelta: {x: 7, y: 12.100003}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &388269366
@@ -5555,7 +5555,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: c998b9bae96a2784ea519b4740454209, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 4bb2ac7a678611b4aa98cbdf81c2b009, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6738,9 +6738,9 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 168.11, y: 12.5}
-  m_SizeDelta: {x: -188.11, y: -105}
-  m_Pivot: {x: 0, y: 0.5}
+  m_AnchoredPosition: {x: 7.0252075, y: 28.881592}
+  m_SizeDelta: {x: -14.0504, y: -57.763}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &595337831
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6788,14 +6788,14 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 40
+  m_fontSize: 67
   m_fontSizeBase: 32
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 16
-  m_fontSizeMax: 40
+  m_fontSizeMax: 67
   m_fontStyle: 1
-  m_HorizontalAlignment: 1
+  m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -10374,7 +10374,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.5, y: -0.4500003}
+  m_AnchoredPosition: {x: -0.5, y: -0.44999695}
   m_SizeDelta: {x: 7, y: 12.100003}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &823385902
@@ -14163,7 +14163,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: a20f48435fb231947b0fd1896581c5e5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 744aa1e764a7692458168dbb92b26d84, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -14992,6 +14992,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1246603903}
   - component: {fileID: 1246603904}
+  - component: {fileID: 1246603906}
   m_Layer: 5
   m_Name: AuthPopupPanel
   m_TagString: Untagged
@@ -15035,6 +15036,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   signInPanel: {fileID: 1769420046}
   signUpPanel: {fileID: 1088251009}
+--- !u!222 &1246603906
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246603902}
+  m_CullTransparentMesh: 1
 --- !u!1 &1249874722
 GameObject:
   m_ObjectHideFlags: 0
@@ -20134,7 +20143,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.5, y: -0.4500003}
+  m_AnchoredPosition: {x: -0.5, y: -0.44999695}
   m_SizeDelta: {x: 7, y: 12.100003}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1661145715
@@ -20654,7 +20663,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 6775269527084789834, guid: 75b0623d4f4bb49409f06a9ff175a75f, type: 2}
   m_audioClip: {fileID: 8300000, guid: 0be93c894b4e31b448b2b77d6e4bbd35, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 1
+  m_Volume: 0.1
   m_Pitch: 1
   Loop: 1
   Mute: 0
@@ -20984,7 +20993,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -0.5, y: -0.4500003}
+  m_AnchoredPosition: {x: -0.5, y: -0.44999695}
   m_SizeDelta: {x: 7, y: 12.100003}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1752872335
