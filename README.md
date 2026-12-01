@@ -31,11 +31,13 @@
 
 ## Gameplay Demo
 
+
 <p align="center">
-  <a href="ВСТАВ_ПОСИЛАННЯ_НА_ВІДЕО">
+  <a href="docs/media/Demo.mp4">
     <strong>▶ Watch Circus Rebels Gameplay</strong>
   </a>
 </p>
+
 
 ---
 
