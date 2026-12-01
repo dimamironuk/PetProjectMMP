@@ -30,6 +30,7 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private bool isHovered;
     private bool isPressed;
     private Tween visualTween;
+    private Tween spawnTween;
     private Action<CardUIItem> clickCallback;
 
     public CardData CardData { get; private set; }
@@ -141,6 +142,7 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
         actionButton.enabled = true;
         actionButton.interactable = true;
+        actionButton.transition = Selectable.Transition.None;
 
         if (actionButton.targetGraphic == null)
         {
@@ -245,6 +247,8 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private void KillAllItemTweens()
     {
+        spawnTween?.Kill(false);
+        spawnTween = null;
         visualTween?.Kill(false);
         visualTween = null;
         transform.DOKill(false);
@@ -284,6 +288,21 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             canvasGroup.interactable = true;
             canvasGroup.blocksRaycasts = true;
         }
+
+        if (cardIcon != null && CardData != null && CardData.Icon != null)
+            cardIcon.color = Color.white;
+    }
+
+    private void FinishSpawnAnimation()
+    {
+        if (spawnTween == null)
+            return;
+
+        spawnTween.Kill(true);
+        spawnTween = null;
+
+        if (canvasGroup != null)
+            canvasGroup.alpha = 1f;
     }
 
     public void PlaySpawnAnimation(float delay = 0f)
@@ -302,7 +321,7 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         if (canvasGroup != null)
             sequence.Join(canvasGroup.DOFade(1f, 0.18f));
 
-        visualTween = sequence;
+        spawnTween = sequence;
     }
 
     public void SetSelected(bool selected)
@@ -348,6 +367,7 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         if (visualRect == null)
             return;
 
+        FinishSpawnAnimation();
         visualTween?.Kill(false);
         visualTween = null;
         transform.DOKill(false);
@@ -391,6 +411,6 @@ public class CardUIItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         if (canAnimatePosition)
             sequence.Join(visualRect.DOAnchorPos(restingAnchoredPosition, 0.35f).SetEase(Ease.OutCubic));
 
-        visualTween = sequence;
+        spawnTween = sequence;
     }
 }

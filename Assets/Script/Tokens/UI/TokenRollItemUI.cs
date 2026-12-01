@@ -7,7 +7,7 @@ public class TokenRollItemUI : MonoBehaviour
     [SerializeField] private Image icon;
     [SerializeField] private GameObject selectOutline;
     [SerializeField] private Button clickButton;
-    [SerializeField] private float selectYOffset = 15f; 
+    [SerializeField] private float selectYOffset = 15f;
 
     public int Index { get; private set; }
     public ElementData Element { get; private set; }

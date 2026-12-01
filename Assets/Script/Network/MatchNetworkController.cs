@@ -75,7 +75,6 @@ public class MatchNetworkController : NetworkBehaviour
         playerStates.Clear();
         playerStates.AddRange(FindObjectsByType<NetworkPlayerState>(FindObjectsSortMode.None));
 
-
         if (!HasStateAuthority) return;
 
         CurrentRound = 0;
@@ -207,7 +206,6 @@ public class MatchNetworkController : NetworkBehaviour
         CurrentState = MatchState.MatchIntro;
         MatchIntroTimer = TickTimer.CreateFromSeconds(Runner, matchIntroDurationInSeconds);
     }
-
 
     private bool HasCompleteSquad(NetworkPlayerState state)
     {
@@ -856,8 +854,6 @@ public class MatchNetworkController : NetworkBehaviour
             if (unit != null && unit.IsAlive) targets.Add(unit);
         }
     }
-
-
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_BroadcastMatchEnd(PlayerRef winner)

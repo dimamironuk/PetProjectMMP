@@ -167,7 +167,6 @@ public class PlayFabAuthService : IAuthService
         else ClearDeviceId();
     }
 
-
     private static Task<Response<UpdatePlayerStatisticsResult>> InitializeTrophiesAsync()
     {
         var request = new UpdatePlayerStatisticsRequest

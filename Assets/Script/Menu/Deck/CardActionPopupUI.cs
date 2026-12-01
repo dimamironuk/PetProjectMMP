@@ -15,6 +15,7 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
     [SerializeField] private Button infoButton;
     [SerializeField] private Button useButton;
     [SerializeField] private TMP_Text useButtonLabel;
+    private TMP_Text infoButtonLabel;
     [SerializeField] private Button closeButton;
     [SerializeField] private float openDuration = 0.2f;
     [SerializeField] private float closeDuration = 0.14f;
@@ -386,10 +387,35 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
 
         if (useButtonLabel != null)
         {
-            useButtonLabel.text = isEquipped ? "Remove" : "Use";
-            useButtonLabel.color = isEquipped || canUse ? enabledLabelColor : disabledLabelColor;
-        }
+            ApplyInfoLabelStyle();
+            useButtonLabel.text = isEquipped ? "REMOVE" : "USE";
+            useButtonLabel.enableWordWrapping = false;
+            useButtonLabel.overflowMode = TextOverflowModes.Overflow;
+            useButtonLabel.enableAutoSizing = true;
+            useButtonLabel.fontSizeMax = useButtonLabel.fontSize;
+            useButtonLabel.fontSizeMin = Mathf.Max(8f, useButtonLabel.fontSize * 0.5f);
 
+            Color baseColor = infoButtonLabel != null ? infoButtonLabel.color : enabledLabelColor;
+            useButtonLabel.color = isEquipped || canUse ? baseColor : baseColor * disabledLabelColor;
+        }
+    }
+
+    private void ApplyInfoLabelStyle()
+    {
+        if (infoButtonLabel == null && infoButton != null)
+            infoButtonLabel = infoButton.GetComponentInChildren<TMP_Text>(true);
+
+        if (infoButtonLabel == null || useButtonLabel == null || infoButtonLabel == useButtonLabel)
+            return;
+
+        useButtonLabel.font = infoButtonLabel.font;
+        useButtonLabel.fontSharedMaterial = infoButtonLabel.fontSharedMaterial;
+        useButtonLabel.fontStyle = infoButtonLabel.fontStyle;
+        useButtonLabel.fontSize = infoButtonLabel.fontSize;
+        useButtonLabel.characterSpacing = infoButtonLabel.characterSpacing;
+        useButtonLabel.alignment = infoButtonLabel.alignment;
+        useButtonLabel.enableVertexGradient = infoButtonLabel.enableVertexGradient;
+        useButtonLabel.colorGradient = infoButtonLabel.colorGradient;
     }
 
     private void PositionPopup(RectTransform anchor)

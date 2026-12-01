@@ -170,6 +170,51 @@ public class SettingsWindowUI : MonoBehaviour
 
         if (batterySaverTrack == null && batterySaverToggle != null)
             batterySaverTrack = batterySaverToggle.targetGraphic as Graphic;
+
+        vibrationHandle = PrepareToggleVisuals(vibrationToggle, vibrationHandle, vibrationTrack);
+        notificationsHandle = PrepareToggleVisuals(notificationsToggle, notificationsHandle, notificationsTrack);
+        batterySaverHandle = PrepareToggleVisuals(batterySaverToggle, batterySaverHandle, batterySaverTrack);
+    }
+
+    private static RectTransform PrepareToggleVisuals(Toggle toggle, RectTransform handle, Graphic track)
+    {
+        if (toggle == null)
+            return handle;
+
+        toggle.transition = Selectable.Transition.None;
+        toggle.toggleTransition = Toggle.ToggleTransition.None;
+
+        Graphic checkGraphic = toggle.graphic;
+        if (checkGraphic != null)
+        {
+            if (handle == null && checkGraphic != track && checkGraphic.rectTransform != toggle.transform)
+                handle = checkGraphic.rectTransform;
+
+            bool isHandleVisual = handle != null &&
+                (checkGraphic.rectTransform == handle ||
+                 checkGraphic.transform.IsChildOf(handle) ||
+                 handle.IsChildOf(checkGraphic.transform));
+
+            if (isHandleVisual)
+            {
+                toggle.graphic = null;
+                checkGraphic.CrossFadeAlpha(1f, 0f, true);
+                checkGraphic.canvasRenderer.SetAlpha(1f);
+            }
+        }
+
+        if (handle != null)
+        {
+            handle.gameObject.SetActive(true);
+            Graphic[] handleGraphics = handle.GetComponentsInChildren<Graphic>(true);
+            for (int i = 0; i < handleGraphics.Length; i++)
+            {
+                handleGraphics[i].enabled = true;
+                handleGraphics[i].canvasRenderer.SetAlpha(1f);
+            }
+        }
+
+        return handle;
     }
 
     private TMP_Dropdown FindDropdownByName(string search)
@@ -342,7 +387,7 @@ public class SettingsWindowUI : MonoBehaviour
 
         List<string> options = new List<string>();
         int selectedIndex = 0;
-        string currentLanguage = settingsService != null ? settingsService.Current.Language : "uk";
+        string currentLanguage = settingsService != null ? settingsService.Current.Language : "en";
 
         for (int i = 0; i < availableLocales.Count; i++)
         {
@@ -363,6 +408,7 @@ public class SettingsWindowUI : MonoBehaviour
         languageDropdown.AddOptions(options);
         languageDropdown.SetValueWithoutNotify(selectedIndex);
         languageDropdown.RefreshShownValue();
+        languageDropdown.interactable = false;
         isLanguageDropdownInitializing = false;
     }
 
@@ -371,8 +417,7 @@ public class SettingsWindowUI : MonoBehaviour
         if (isLanguageDropdownInitializing || settingsService == null)
             return;
 
-        if (index >= 0 && index < availableLocales.Count)
-            settingsService.SetLanguage(availableLocales[index].Identifier.Code);
+        settingsService.SetLanguage("en");
     }
 
     private void OnVibrationChanged(bool enabled)

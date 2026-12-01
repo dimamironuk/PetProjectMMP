@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Heart Patch
   m_EditorClassIdentifier: 
   cardName: Heart Patch
-  icon: {fileID: 21300000, guid: c2d68fcd63cbfb34e8bcffcf0f893059, type: 3}
+  icon: {fileID: 21300000, guid: 8fea750644259b9469bbc828b16428b5, type: 3}
   cost:
     element: {fileID: 11400000, guid: 8191ffccc9a1ecd4f8f0e5f9b8c4e39c, type: 2}
     elementAmount: 1

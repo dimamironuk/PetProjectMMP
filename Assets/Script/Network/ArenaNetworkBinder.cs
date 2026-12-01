@@ -51,8 +51,14 @@ public class ArenaNetworkBinder : MonoBehaviour
         NetworkPlayerState.StateSpawned -= Register;
     }
 
+    private float nextOpponentRefreshTime;
+
     private void Update()
     {
+        if (Time.unscaledTime < nextOpponentRefreshTime)
+            return;
+
+        nextOpponentRefreshTime = Time.unscaledTime + 0.2f;
         UpdateOpponentData();
     }
 

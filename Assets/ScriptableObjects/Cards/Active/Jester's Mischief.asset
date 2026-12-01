@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Jester's Mischief
   m_EditorClassIdentifier: 
   cardName: Jester's Mischief
-  icon: {fileID: 21300000, guid: 1f39a1dbad88b9f49a52e9bc1ff51d0b, type: 3}
+  icon: {fileID: 21300000, guid: 765745bea423b1b48b3843bdd87fef0a, type: 3}
   cost:
     element: {fileID: 11400000, guid: c4e0bfb2f3900fa4a8760d3636cee52a, type: 2}
     elementAmount: 1

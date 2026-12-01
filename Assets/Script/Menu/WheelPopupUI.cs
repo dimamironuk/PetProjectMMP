@@ -144,7 +144,6 @@ public class WheelPopupUI : MonoBehaviour
             popupContent.DOKill(false);
             scaleTween = popupContent.DOScale(hiddenScale, fadeDuration).SetEase(Ease.InBack).SetUpdate(true).SetLink(gameObject);
         }
-
     }
 
     private void OnSpinClicked()
@@ -373,7 +372,6 @@ public class WheelPopupUI : MonoBehaviour
 
         if (popupContent != null)
             popupContent.localScale = Vector3.one * hiddenScale;
-
     }
 
     private void OnApplicationFocus(bool hasFocus)

@@ -155,7 +155,7 @@ public class MatchmakingUIController : MonoBehaviour
 
         if (launcher == null)
         {
-            ShowLocalStatus("NetworkLauncher не знайдено. Перевір, чи він присутній у Menu Scene.");
+            ShowLocalStatus("NetworkLauncher not found. Make sure it exists in the Menu scene.");
             Debug.LogError("[MatchmakingUIController] Matchmaking cannot start because NetworkLauncher is missing.", this);
             return;
         }
@@ -236,10 +236,10 @@ public class MatchmakingUIController : MonoBehaviour
     private string GetSearchText()
     {
         if (defaultSearchText.IsEmpty)
-            return "Пошук суперника...";
+            return "Searching for opponent...";
 
         string localized = defaultSearchText.GetLocalizedString();
-        return string.IsNullOrWhiteSpace(localized) ? "Пошук суперника..." : localized;
+        return string.IsNullOrWhiteSpace(localized) ? "Searching for opponent..." : localized;
     }
 
     private void SetMainUiHidden(bool hidden)

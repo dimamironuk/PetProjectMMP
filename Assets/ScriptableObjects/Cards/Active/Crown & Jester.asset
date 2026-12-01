@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Crown & Jester
   m_EditorClassIdentifier: 
   cardName: Ringmaster's Strike
-  icon: {fileID: 21300000, guid: b185213886d8917449cd3f3c163cee42, type: 3}
+  icon: {fileID: 21300000, guid: f50e5cbf5af515747835d71b84d0a20a, type: 3}
   cost:
     element: {fileID: 11400000, guid: 6c5341bf93fbea04597a6e4b55fe3e11, type: 2}
     elementAmount: 1

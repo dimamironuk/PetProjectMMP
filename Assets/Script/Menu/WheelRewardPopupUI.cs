@@ -111,7 +111,6 @@ public class WheelRewardPopupUI : MonoBehaviour
             popupContent.DOKill(false);
             scaleTween = popupContent.DOScale(hiddenScale, animationDuration).SetEase(Ease.InBack).SetUpdate(true).SetLink(gameObject);
         }
-
     }
 
     public void HideImmediate()
@@ -143,7 +142,6 @@ public class WheelRewardPopupUI : MonoBehaviour
 
         if (popupContent != null)
             popupContent.localScale = Vector3.one * hiddenScale;
-
     }
 
     private void OnDisable()

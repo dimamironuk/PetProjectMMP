@@ -97,7 +97,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
         if (deckBuildingService == null)
         {
-            PublishValidationMessage("Не вдалося перевірити активну колоду. Перезапусти меню.");
+            PublishValidationMessage("Could not verify the active deck. Please restart the menu.");
             Debug.LogError("[NetworkLauncher] DeckBuildingService is unavailable. Matchmaking was blocked.", this);
             return false;
         }
@@ -109,7 +109,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
         if (characterCount != requiredCount)
         {
-            PublishValidationMessage($"Для бою потрібні рівно {requiredCount} персонажі. Зараз: {characterCount}/{requiredCount}. Карти дії необов'язкові.");
+            PublishValidationMessage($"Exactly {requiredCount} characters are required for battle. Current: {characterCount}/{requiredCount}. Action cards are optional.");
             return false;
         }
 
@@ -193,7 +193,6 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
                 return;
             }
 
-            // AutoHostOrClient: one client becomes Server/Host, the other joins as Client.
             if (!runner.IsServer)
             {
                 SetStatus("net_opponent_found_loading");
@@ -212,7 +211,6 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
                 if (this == null || runner == null || !runner.IsRunning)
                     return;
 
-                // Do not let the host's retry timer shut down a room after the second player joined.
                 if (TryStartArena(runner))
                     return;
 
@@ -226,13 +224,11 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
             if (!searching || arenaLoading)
                 return;
 
-            // Final check closes the race between the matchmaking timer and OnPlayerJoined.
             if (TryStartArena(runner))
                 return;
 
             if (runner != null && runner.IsRunning && runner.IsServer)
             {
-                // Close the room first, then give already-accepted joins one short frame window.
                 try
                 {
                     runner.SessionInfo.IsOpen = false;

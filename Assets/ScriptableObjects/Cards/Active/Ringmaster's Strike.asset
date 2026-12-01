@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ringmaster's Strike
   m_EditorClassIdentifier: 
   cardName: Ringmaster's Strike
-  icon: {fileID: 21300000, guid: 826a92541e52bf742a473d59f38dbdd8, type: 3}
+  icon: {fileID: 21300000, guid: 7008cc40574642641b557d76e0288b2c, type: 3}
   cost:
     element: {fileID: 11400000, guid: 692149b3d2996c446a1ca39f0e0fbbe9, type: 2}
     elementAmount: 1
@@ -23,4 +23,4 @@ MonoBehaviour:
   description: Deals 3 damage to one enemy.
   targetType: 2
   effects:
-  - {fileID: 11400000, guid: b8415bd5b3dbbb449a34b91ffaee2c36, type: 2}
+  - {fileID: 0}

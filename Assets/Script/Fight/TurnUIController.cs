@@ -20,6 +20,11 @@ public class TurnUIController : MonoBehaviour
             endTurnButton.onClick.AddListener(OnEndTurnClicked);
     }
 
+    private float nextControllerSearchTime;
+    private bool hasStatus;
+    private string lastStatusMessage;
+    private bool lastStatusInteractable;
+
     private void OnDestroy()
     {
         if (endTurnButton != null)
@@ -29,7 +34,13 @@ public class TurnUIController : MonoBehaviour
     private void Update()
     {
         if (matchController == null)
+        {
+            if (Time.unscaledTime < nextControllerSearchTime)
+                return;
+
+            nextControllerSearchTime = Time.unscaledTime + 0.5f;
             matchController = FindObjectOfType<MatchNetworkController>();
+        }
 
         if (matchController == null || !matchController.IsNetworkReady)
             return;
@@ -73,6 +84,13 @@ public class TurnUIController : MonoBehaviour
 
     public void SetTurnStatus(string statusMessage, bool isInteractable)
     {
+        if (hasStatus && lastStatusMessage == statusMessage && lastStatusInteractable == isInteractable)
+            return;
+
+        hasStatus = true;
+        lastStatusMessage = statusMessage;
+        lastStatusInteractable = isInteractable;
+
         if (turnStatusText != null)
             turnStatusText.text = statusMessage;
 

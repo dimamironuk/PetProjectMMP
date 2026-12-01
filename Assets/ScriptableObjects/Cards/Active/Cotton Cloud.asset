@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Cotton Cloud
   m_EditorClassIdentifier: 
   cardName: Cotton Cloud
-  icon: {fileID: 21300000, guid: 75b23467489e73343b0c96635ae2566d, type: 3}
+  icon: {fileID: 21300000, guid: 07075a686ce22724b82bc829a1ba9d6e, type: 3}
   cost:
     element: {fileID: 11400000, guid: aa56e762cd2e2f64980fba6b2495c7e2, type: 2}
     elementAmount: 1

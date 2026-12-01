@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Caramel Crunch
   m_EditorClassIdentifier: 
   cardName: Caramel Crunch
-  icon: {fileID: 21300000, guid: cc87ecad81d772c489f49fce8e62432a, type: 3}
+  icon: {fileID: 21300000, guid: 9cf5a8aedfec62247bbb2785a47f6d93, type: 3}
   cost:
     element: {fileID: 11400000, guid: 692149b3d2996c446a1ca39f0e0fbbe9, type: 2}
     elementAmount: 1

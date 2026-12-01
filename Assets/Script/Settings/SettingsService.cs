@@ -11,7 +11,7 @@ public class SettingsData
     public float MasterVolume = 1f;
     public float MusicVolume = 0.8f;
     public float SfxVolume = 0.8f;
-    public string Language = "uk";
+    public string Language = "en";
     public bool VibrationEnabled = true;
     public bool NotificationsEnabled = true;
     public bool BatterySaverMode;
@@ -37,6 +37,7 @@ public interface ISettingsService
 public class SettingsService : ISettingsService, IInitializable
 {
     private const int DefaultFps = 60;
+    private const string LockedLanguage = "en";
     private const string MasterVolumeParam = "MasterVolume";
     private static readonly int[] SupportedFps = { 30, 60, 90, 120, -1 };
 
@@ -118,10 +119,10 @@ public class SettingsService : ISettingsService, IInitializable
 
     public void SetLanguage(string langCode)
     {
-        if (string.IsNullOrWhiteSpace(langCode) || settings.Language == langCode)
+        if (settings.Language == LockedLanguage)
             return;
 
-        settings.Language = langCode.Trim();
+        settings.Language = LockedLanguage;
         ApplyLanguage();
         Notify(true);
     }
@@ -299,8 +300,7 @@ public class SettingsService : ISettingsService, IInitializable
         data.MusicVolume = Mathf.Clamp01(data.MusicVolume);
         data.SfxVolume = Mathf.Clamp01(data.SfxVolume);
 
-        if (string.IsNullOrWhiteSpace(data.Language))
-            data.Language = "uk";
+        data.Language = LockedLanguage;
 
         if (!IsSupportedFps(data.TargetFps))
             data.TargetFps = DefaultFps;

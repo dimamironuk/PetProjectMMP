@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 
 public class CardHoverAnimation : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
-    [SerializeField] private RectTransform visualContainer; 
+    [SerializeField] private RectTransform visualContainer;
     [SerializeField] private float hoverScale = 1.15f;
     [SerializeField] private float duration = 0.2f;
     [SerializeField] private float hoverOffsetY = 35f;

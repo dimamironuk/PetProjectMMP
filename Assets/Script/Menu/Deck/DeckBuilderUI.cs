@@ -255,7 +255,6 @@ public class DeckBuilderUI : MonoBehaviour
         CloseActionPopup();
         detailsPopup?.Hide();
 
-        // Enable/disable every object assigned to the Deck Panels list.
         if (deckPanels != null)
         {
             for (int i = 0; i < deckPanels.Count; i++)

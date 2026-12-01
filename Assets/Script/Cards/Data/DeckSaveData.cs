@@ -14,7 +14,7 @@ public class PlayerDeck
 {
     public string DeckName = "DECK 1";
     public List<string> CharacterCardIds = new List<string>();
-    public List<string> SupportCardIds = new List<string>();  
+    public List<string> SupportCardIds = new List<string>();
 
     public int TotalCardsCount => CharacterCardIds.Count + SupportCardIds.Count;
 }
