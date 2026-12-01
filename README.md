@@ -24,9 +24,21 @@
   <a href="docs/PRODUCT.md">Опис гри</a>
 </p>
 
+
 <p align="center">
   <img src="docs/media/MainPanel.png" alt="Головне меню Circus Rebels" width="250">
 </p>
+
+## Gameplay Demo
+
+<p align="center">
+  <a href="ВСТАВ_ПОСИЛАННЯ_НА_ВІДЕО">
+    <strong>▶ Watch Circus Rebels Gameplay</strong>
+  </a>
+</p>
+
+---
+
 
 ---
 
