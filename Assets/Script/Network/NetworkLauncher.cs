@@ -109,7 +109,7 @@ public class NetworkLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
         if (characterCount != requiredCount)
         {
-            PublishValidationMessage($"Exactly {requiredCount} characters are required for battle. Current: {characterCount}/{requiredCount}. Action cards are optional.");
+            PublishValidationMessage($"Add {requiredCount} characters to your deck to play ({characterCount}/{requiredCount})");
             return false;
         }
 

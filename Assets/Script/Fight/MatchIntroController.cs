@@ -2,6 +2,7 @@ using DG.Tweening;
 using Fusion;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class MatchIntroController : MonoBehaviour
 {
@@ -14,6 +15,8 @@ public class MatchIntroController : MonoBehaviour
     [SerializeField] private TMP_Text playerNameText;
     [SerializeField] private TMP_Text opponentTrophyText;
     [SerializeField] private TMP_Text playerTrophyText;
+    [SerializeField] private Image playerAvatarImage;
+    [SerializeField] private Image opponentAvatarImage;
     [SerializeField] private RectTransform opponentBar;
     [SerializeField] private RectTransform playerBar;
     [SerializeField] private RectTransform upperDivider;
@@ -235,6 +238,48 @@ public class MatchIntroController : MonoBehaviour
             playerTrophyText.text = localTrophies.ToString("N0");
         if (opponentTrophyText != null)
             opponentTrophyText.text = opponentTrophies.ToString("N0");
+
+        Transform avatarRoot = introOverlay != null ? introOverlay.transform : transform;
+        if (playerAvatarImage == null) playerAvatarImage = FindAvatar(avatarRoot, "PlayerAvatar");
+        if (opponentAvatarImage == null) opponentAvatarImage = FindAvatar(avatarRoot, "OpponentAvatar");
+        ApplyAvatars(playerAvatarImage, opponentAvatarImage);
+    }
+
+    private static void ApplyAvatars(Image playerAvatar, Image opponentAvatar)
+    {
+        int localAvatar = PlayerProfileStore.AvatarIndex;
+        int opponentAvatarIndex = PlayerProfileStore.NoAvatar;
+
+        NetworkPlayerState[] states = FindObjectsByType<NetworkPlayerState>(FindObjectsSortMode.None);
+        for (int i = 0; i < states.Length; i++)
+        {
+            NetworkPlayerState state = states[i];
+            if (state == null || state.Object == null || !state.Object.IsValid) continue;
+
+            if (state.HasInputAuthority) localAvatar = state.AvatarIndex;
+            else opponentAvatarIndex = state.AvatarIndex;
+        }
+
+        SetAvatar(playerAvatar, localAvatar);
+        SetAvatar(opponentAvatar, opponentAvatarIndex);
+    }
+
+    private static void SetAvatar(Image image, int index)
+    {
+        if (image == null) return;
+        Sprite sprite = PlayerProfileStore.GetAvatarSprite(index);
+        image.sprite = sprite;
+        image.enabled = sprite != null;
+        image.preserveAspect = true;
+    }
+
+    private static Image FindAvatar(Transform root, string name)
+    {
+        if (root == null) return null;
+        Transform[] all = root.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < all.Length; i++)
+            if (all[i].name == name) return all[i].GetComponent<Image>();
+        return null;
     }
 
     private void PlayIntro()

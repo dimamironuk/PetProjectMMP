@@ -24,6 +24,21 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
     [SerializeField] private Color enabledLabelColor = Color.white;
     [SerializeField] private Color disabledLabelColor = new Color(0.65f, 0.65f, 0.65f, 1f);
 
+    [Header("Card Wrap (червона підкладка навколо карти, кнопки під нею)")]
+    [SerializeField] private bool wrapAroundCard = true;
+    [SerializeField] private RectTransform cardSlot;
+    [SerializeField] private VerticalLayoutGroup frameLayout;
+    [SerializeField] private float framePadding = 14f;
+    [SerializeField, Range(0.4f, 1f)] private float buttonWidthPercent = 0.86f;
+    [SerializeField] private float buttonAspect = 407f / 150f;
+    [SerializeField] private int raisedCardSortingOffset = 50;
+
+    private Canvas raisedCardCanvas;
+    [SerializeField] private float labelMaxFontSize = 34f;
+    [SerializeField] private float labelMinFontSize = 12f;
+    private Color useLabelBaseColor = Color.white;
+    private bool useLabelColorCaptured;
+
     private Action onInfoAction;
     private Action onUseAction;
     private Action<bool> onSelectionChanged;
@@ -54,6 +69,7 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
 
     private void OnDisable()
     {
+        LowerCard();
         activeSequence?.Kill(false);
         activeSequence = null;
         isClosing = false;
@@ -272,6 +288,7 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
         SetRaycastState(true);
         Canvas.ForceUpdateCanvases();
         PositionPopup(anchor);
+        RaiseCard(anchor);
         onSelectionChanged?.Invoke(true);
         PlayOpenAnimation();
     }
@@ -307,6 +324,7 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
         activeSequence.OnComplete(() =>
         {
             isClosing = false;
+            LowerCard();
             gameObject.SetActive(false);
         });
     }
@@ -337,6 +355,7 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
         }
 
         SetRaycastState(false);
+        LowerCard();
         gameObject.SetActive(false);
     }
 
@@ -392,10 +411,11 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
             useButtonLabel.enableWordWrapping = false;
             useButtonLabel.overflowMode = TextOverflowModes.Overflow;
             useButtonLabel.enableAutoSizing = true;
-            useButtonLabel.fontSizeMax = useButtonLabel.fontSize;
-            useButtonLabel.fontSizeMin = Mathf.Max(8f, useButtonLabel.fontSize * 0.5f);
+            useButtonLabel.fontSizeMax = labelMaxFontSize;
+            useButtonLabel.fontSizeMin = labelMinFontSize;
 
-            Color baseColor = infoButtonLabel != null ? infoButtonLabel.color : enabledLabelColor;
+            if (!useLabelColorCaptured) { useLabelBaseColor = useButtonLabel.color.a > 0f ? useButtonLabel.color : enabledLabelColor; useLabelColorCaptured = true; }
+            Color baseColor = useLabelBaseColor;
             useButtonLabel.color = isEquipped || canUse ? baseColor : baseColor * disabledLabelColor;
         }
     }
@@ -411,7 +431,9 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
         useButtonLabel.font = infoButtonLabel.font;
         useButtonLabel.fontSharedMaterial = infoButtonLabel.fontSharedMaterial;
         useButtonLabel.fontStyle = infoButtonLabel.fontStyle;
-        useButtonLabel.fontSize = infoButtonLabel.fontSize;
+        infoButtonLabel.enableAutoSizing = true;
+        infoButtonLabel.fontSizeMax = labelMaxFontSize;
+        infoButtonLabel.fontSizeMin = labelMinFontSize;
         useButtonLabel.characterSpacing = infoButtonLabel.characterSpacing;
         useButtonLabel.alignment = infoButtonLabel.alignment;
         useButtonLabel.enableVertexGradient = infoButtonLabel.enableVertexGradient;
@@ -421,6 +443,12 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
     private void PositionPopup(RectTransform anchor)
     {
         if (anchor == null || popupFrame == null) return;
+
+        if (wrapAroundCard && cardSlot != null && frameLayout != null)
+        {
+            PositionAroundCard(anchor);
+            return;
+        }
 
         Canvas canvas = GetComponentInParent<Canvas>();
         Canvas rootCanvas = canvas != null ? canvas.rootCanvas : null;
@@ -471,6 +499,108 @@ public class CardActionPopupUI : MonoBehaviour, IPointerClickHandler, IPointerDo
 
         if (RectTransformUtility.ScreenPointToWorldPointInRectangle(popupParent, pivotScreenPosition, camera, out Vector3 worldPosition))
             popupFrame.position = worldPosition;
+    }
+
+    private void PositionAroundCard(RectTransform anchor)
+    {
+        RectTransform parent = popupFrame.parent as RectTransform;
+        if (parent == null) return;
+
+        Vector3[] corners = new Vector3[4];
+        anchor.GetWorldCorners(corners);
+        Vector3 cardMin = parent.InverseTransformPoint(corners[0]);
+        Vector3 cardMax = parent.InverseTransformPoint(corners[2]);
+        float cardWidth = Mathf.Abs(cardMax.x - cardMin.x);
+        float cardHeight = Mathf.Abs(cardMax.y - cardMin.y);
+
+        int pad = Mathf.RoundToInt(framePadding);
+        float spacing = Mathf.Round(framePadding * 0.6f);
+        float buttonWidth = cardWidth * buttonWidthPercent;
+        float buttonHeight = buttonWidth / Mathf.Max(0.1f, buttonAspect);
+
+        SetPreferredSize(cardSlot, cardWidth, cardHeight);
+        if (infoButton != null) SetPreferredSize(infoButton.transform as RectTransform, buttonWidth, buttonHeight);
+        if (useButton != null) SetPreferredSize(useButton.transform as RectTransform, buttonWidth, buttonHeight);
+
+        frameLayout.padding = new RectOffset(pad, pad, pad, pad);
+        frameLayout.spacing = spacing;
+        frameLayout.childAlignment = TextAnchor.UpperCenter;
+        frameLayout.childControlWidth = true;
+        frameLayout.childControlHeight = true;
+        frameLayout.childForceExpandWidth = false;
+        frameLayout.childForceExpandHeight = false;
+
+        int visibleButtons = (infoButton != null && infoButton.gameObject.activeSelf ? 1 : 0) +
+                             (useButton != null && useButton.gameObject.activeSelf ? 1 : 0);
+        float frameWidth = cardWidth + pad * 2f;
+        float frameHeight = pad * 2f + cardHeight + visibleButtons * (buttonHeight + spacing);
+        float extraBelow = frameHeight - cardHeight - pad;
+
+        bool placeBelow = true;
+        Canvas canvas = GetComponentInParent<Canvas>();
+        RectTransform canvasRect = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+        if (canvasRect != null)
+        {
+            Vector3[] canvasCorners = new Vector3[4];
+            canvasRect.GetWorldCorners(canvasCorners);
+            float canvasBottom = parent.InverseTransformPoint(canvasCorners[0]).y;
+            placeBelow = cardMin.y - extraBelow >= canvasBottom;
+        }
+
+        frameLayout.reverseArrangement = !placeBelow;
+
+        popupFrame.anchorMin = popupFrame.anchorMax = new Vector2(0.5f, 0.5f);
+        popupFrame.pivot = new Vector2(0.5f, placeBelow ? 1f : 0f);
+        popupFrame.sizeDelta = new Vector2(frameWidth, frameHeight);
+        float x = (cardMin.x + cardMax.x) * 0.5f;
+        float y = placeBelow ? Mathf.Max(cardMin.y, cardMax.y) + pad : Mathf.Min(cardMin.y, cardMax.y) - pad;
+        popupFrame.localPosition = new Vector3(x, y, 0f);
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(popupFrame);
+    }
+
+    private static void SetPreferredSize(RectTransform target, float width, float height)
+    {
+        if (target == null) return;
+        LayoutElement element = target.GetComponent<LayoutElement>();
+        if (element == null) element = target.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = width;
+        element.preferredHeight = height;
+        element.minWidth = width;
+        element.minHeight = height;
+    }
+
+    private void RaiseCard(RectTransform anchor)
+    {
+        LowerCard();
+        if (!wrapAroundCard || anchor == null || cardSlot == null) return;
+
+        Canvas root = GetComponentInParent<Canvas>();
+        root = root != null ? root.rootCanvas : null;
+
+        raisedCardCanvas = anchor.GetComponent<Canvas>();
+        if (raisedCardCanvas == null)
+            raisedCardCanvas = anchor.gameObject.AddComponent<Canvas>();
+        if (anchor.GetComponent<GraphicRaycaster>() == null)
+            anchor.gameObject.AddComponent<GraphicRaycaster>();
+
+        raisedCardCanvas.overrideSorting = true;
+        if (root != null)
+        {
+            raisedCardCanvas.sortingLayerID = root.sortingLayerID;
+            raisedCardCanvas.sortingOrder = root.sortingOrder + raisedCardSortingOffset;
+        }
+        else
+        {
+            raisedCardCanvas.sortingOrder = raisedCardSortingOffset;
+        }
+    }
+
+    private void LowerCard()
+    {
+        if (raisedCardCanvas != null)
+            raisedCardCanvas.overrideSorting = false;
+        raisedCardCanvas = null;
     }
 
     private void SetRaycastState(bool active)

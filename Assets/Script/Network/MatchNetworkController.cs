@@ -556,8 +556,8 @@ public class MatchNetworkController : NetworkBehaviour
             sourceBoard,
             otherBoard);
 
-        if (sourceIsLocal && tokenPool != null)
-            tokenPool.TryPay(ability.Cost);
+        if (sourceIsLocal && tokenPool != null && !tokenPool.TryPay(ability.Cost))
+            Debug.LogWarning($"[MatchNetworkController] '{ability.AbilityName}' was confirmed by the host but local tokens no longer cover its cost.", this);
 
         AbilityService.ApplyAbilityEffects(
             source,
@@ -582,8 +582,9 @@ public class MatchNetworkController : NetworkBehaviour
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    public void RPC_RequestPlayCard(NetworkString<_64> cardId, int targetSlot, bool targetIsAlly, RpcInfo info = default)
+    public void RPC_RequestPlayCard(NetworkString<_64> cardId, int targetSlot, bool targetIsAlly, int cardLevel, RpcInfo info = default)
     {
+        cardLevel = CardLevels.Clamp(cardLevel);
         PlayerRef sender = info.Source == PlayerRef.None ? Runner.LocalPlayer : info.Source;
         if (CurrentState != MatchState.PlayerTurn || sender != ActivePlayer) return;
         if (!TryGetPlayers(out PlayerRef p1, out PlayerRef p2)) return;
@@ -642,11 +643,11 @@ public class MatchNetworkController : NetworkBehaviour
             return;
         }
 
-        RPC_BroadcastPlayCard(sourceState.Object.Id, cardId, sourceState.ActiveSlot, targetSlot, targetIsAlly);
+        RPC_BroadcastPlayCard(sourceState.Object.Id, cardId, sourceState.ActiveSlot, targetSlot, targetIsAlly, cardLevel);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RPC_BroadcastPlayCard(NetworkId sourceStateId, NetworkString<_64> cardId, int sourceSlot, int targetSlot, bool targetIsAlly)
+    private void RPC_BroadcastPlayCard(NetworkId sourceStateId, NetworkString<_64> cardId, int sourceSlot, int targetSlot, bool targetIsAlly, int cardLevel)
     {
         NetworkObject sourceStateObject = Runner.FindObject(sourceStateId);
         if (sourceStateObject == null) return;
@@ -676,7 +677,8 @@ public class MatchNetworkController : NetworkBehaviour
                 sourceIsLocal,
                 tokenPool,
                 deck,
-                hand);
+                hand,
+                cardLevel);
         }
         else if (card is PassiveCardData passiveCard)
         {

@@ -23,4 +23,4 @@ MonoBehaviour:
   description: Deals 2 damage to one enemy.
   targetType: 2
   effects:
-  - {fileID: 11400000, guid: 64f2eadd78f3636459cfaf8bfaf04bec, type: 2}
+  - {fileID: 11400000, guid: 83d1c17b765f453baabc94dc7c676164, type: 2}

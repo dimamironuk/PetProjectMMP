@@ -47,11 +47,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1690319073280
-    m_Localized: NOCH KEIN KONTO?
+    m_Localized: "NOCH KEIN KONTO?\n<size=82%><u><color=#FFD54F>REGISTRIEREN</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 1720681639936
-    m_Localized: BEREITS EIN KONTO?
+    m_Localized: "BEREITS EIN KONTO?\n<size=82%><u><color=#FFD54F>ANMELDEN</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 2458044477440

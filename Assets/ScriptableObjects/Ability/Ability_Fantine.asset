@@ -15,7 +15,7 @@ MonoBehaviour:
   abilityName: Celestial Encore
   description: Restores 1 HP and grants 1 Shield to all living allies.
   cost:
-    element: {fileID: 11400000, guid: 8191ffccc9a1ecd4f8f0e5f9b8c4e39c, type: 2}
+    element: {fileID: 11400000, guid: 6c5341bf93fbea04597a6e4b55fe3e11, type: 2}
     elementAmount: 2
     genericAmount: 1
   targetType: 3

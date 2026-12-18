@@ -11,6 +11,7 @@ public class NetworkPlayerState : NetworkBehaviour
 
     [Networked] public NetworkString<_32> Nickname { get; set; }
     [Networked] public int Trophies { get; set; }
+    [Networked] public int AvatarIndex { get; set; } = -1;
     [Networked, Capacity(3)] public NetworkArray<int> Squad => default;
     [Networked, Capacity(3)] public NetworkArray<int> SquadLevels => default;
     [Networked] public NetworkBool IsReady { get; set; }
@@ -50,26 +51,29 @@ public class NetworkPlayerState : NetworkBehaviour
 
     public void Initialize(string nick, int trophies, int[] squadData, int[] squadLevels)
     {
+        int avatar = PlayerProfileStore.AvatarIndex;
+
         if (HasStateAuthority)
         {
-            SetDataInternal(nick, trophies, squadData, squadLevels);
+            SetDataInternal(nick, trophies, squadData, squadLevels, avatar);
         }
         else if (HasInputAuthority)
         {
-            RpcSubmitPlayerData(nick, trophies, squadData, squadLevels);
+            RpcSubmitPlayerData(nick, trophies, squadData, squadLevels, avatar);
         }
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    private void RpcSubmitPlayerData(string nick, int trophies, int[] squadData, int[] squadLevels)
+    private void RpcSubmitPlayerData(string nick, int trophies, int[] squadData, int[] squadLevels, int avatar)
     {
-        SetDataInternal(nick, trophies, squadData, squadLevels);
+        SetDataInternal(nick, trophies, squadData, squadLevels, avatar);
     }
 
-    private void SetDataInternal(string nick, int trophies, int[] squadData, int[] squadLevels)
+    private void SetDataInternal(string nick, int trophies, int[] squadData, int[] squadLevels, int avatar)
     {
         Nickname = nick;
         Trophies = trophies;
+        AvatarIndex = avatar;
 
         for (int i = 0; i < SquadSize; i++)
         {
