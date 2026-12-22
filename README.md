@@ -3,7 +3,7 @@
 # Circus Rebels
 
 [![Грати онлайн](https://img.shields.io/badge/Грати_онлайн-itch.io-971c31?style=for-the-badge)](https://lunatic-dm.itch.io/circus-rebels)
-[**▶ Відеоогляд**](https://dimamironuk.github.io/PetProjectMMP/) · [**Документація**](#документація) · [**Передача проєкту**](docs/HANDOVER.md)
+[**▶ Відеоогляд**](https://dimamironuk.github.io/PetProjectMMP/?video=1) · [**Документація**](#документація) · [**Передача проєкту**](docs/HANDOVER.md)
 
 У тактичній картковій дуелі **1 на 1** ви керуєте трупою з трьох артистів темного французького цирку. Вибирайте цілі, витрачайте стихійні токени й захищайте своїх артистів від атак суперника.
 
@@ -40,11 +40,10 @@
 
 ## Відеоогляд
 
-[<img src="docs/media/Fight.png" width="128" alt="Переглянути запис дуелі Circus Rebels">](https://dimamironuk.github.io/PetProjectMMP/)
-
-[**▶ Переглянути відео**](https://dimamironuk.github.io/PetProjectMMP/) · [**Завантажити MP4**](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/Demo.mp4)
-
-У записі показано формування колоди, пошук суперника, перебіг дуелі та нарахування нагород.
+| Запис | Зміст | Завантаження |
+|---|---|---|
+| [<img src="docs/media/Fight.png" width="100" alt="Колода та мережева дуель">](https://dimamironuk.github.io/PetProjectMMP/?video=1) | [**▶ Колода та мережева дуель**](https://dimamironuk.github.io/PetProjectMMP/?video=1) · 02:02<br>Вибір персонажів і карт дій, раунди на арені та нагорода за перемогу. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/DeckBuildingAndDuel.mp4) |
+| [<img src="docs/media/SignUp.png" width="100" alt="Реєстрація та пошук суперника">](https://dimamironuk.github.io/PetProjectMMP/?video=2) | [**▶ Реєстрація та пошук суперника**](https://dimamironuk.github.io/PetProjectMMP/?video=2) · 01:30<br>Створення профілю, зміна імені й аватара, колекція, магазин та налаштування перед пошуком пари. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/RegistrationAndMatchmaking.mp4) |
 
 ## Команда
 

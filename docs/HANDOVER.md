@@ -4,9 +4,9 @@
 
 ## Як перевірити проєкт за 2 хвилини
 
-1. **Перші 30 секунд.** Відкрийте гру й натисніть **Run game**. Поки гра завантажується, відкрийте [плеєр із таймкодами](https://dimamironuk.github.io/PetProjectMMP/).
-2. **Наступна хвилина.** У плеєрі виберіть етапи **00:18 — Вибір персонажів**, **00:36 — Пошук суперника** та **01:15 — Власний хід**.
-3. **Останні 30 секунд.** На 04:11 перегляньте результат дуелі. Зіставте його з [правилами нарахування нагород](ECONOMY.md) і відкрийте [результати тестування](TESTING.md).
+1. **Перші 30 секунд.** Відкрийте гру й натисніть **Run game**. Поки гра завантажується, відкрийте [плеєр із таймкодами](https://dimamironuk.github.io/PetProjectMMP/?video=1).
+2. **Наступна хвилина.** У першому записі виберіть 00:05 для перегляду колоди, 00:24 для підтвердження токенів і 00:30 для перегляду ходу.
+3. **Останні 30 секунд.** На 02:00 першого запису перегляньте результат дуелі. Зіставте його з [правилами нарахування нагород](ECONOMY.md) і відкрийте [результати тестування](TESTING.md).
 
 ## Команда
 
@@ -19,11 +19,10 @@
 
 ## Відеоогляд
 
-[<img src="media/Fight.png" width="128" alt="Переглянути запис дуелі Circus Rebels">](https://dimamironuk.github.io/PetProjectMMP/)
-
-[**▶ Переглянути відео**](https://dimamironuk.github.io/PetProjectMMP/) · [**Завантажити MP4**](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/Demo.mp4)
-
-У записі показано формування колоди, пошук суперника, перебіг дуелі та нарахування нагород.
+| Запис | Зміст | Завантаження |
+|---|---|---|
+| [<img src="media/Fight.png" width="100" alt="Колода та мережева дуель">](https://dimamironuk.github.io/PetProjectMMP/?video=1) | [**▶ Колода та мережева дуель**](https://dimamironuk.github.io/PetProjectMMP/?video=1) · 02:02<br>Вибір персонажів і карт дій, раунди на арені та нагорода за перемогу. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/DeckBuildingAndDuel.mp4) |
+| [<img src="media/SignUp.png" width="100" alt="Реєстрація та пошук суперника">](https://dimamironuk.github.io/PetProjectMMP/?video=2) | [**▶ Реєстрація та пошук суперника**](https://dimamironuk.github.io/PetProjectMMP/?video=2) · 01:30<br>Створення профілю, зміна імені й аватара, колекція, магазин та налаштування перед пошуком пари. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/RegistrationAndMatchmaking.mp4) |
 
 [Пояснення до запису й таблиця таймкодів](OVERVIEW_SCRIPT.md)
 

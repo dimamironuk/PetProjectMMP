@@ -11,44 +11,192 @@ section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem
 button{font:inherit;text-align:left;color:inherit;background:#471729;border:1px solid #904054;border-radius:.6rem;padding:.75rem;cursor:pointer}
 button:hover,button:focus-visible,button[aria-current]{background:#83223b;border-color:#ffd38d}
 time{font-weight:bold;margin-right:.6em}
+nav,footer{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+nav button,footer a{flex:1 1 15rem}
+footer a{padding:.7rem;border:1px solid #904054;border-radius:.6rem;text-align:center}
+video:fullscreen{height:100%;object-fit:contain}
 </style>
 <main>
 <h1>Circus Rebels · Відеоогляд</h1>
-<p>Команда T1 · Мережева дуель 1 на 1</p>
-<video controls playsinline preload="metadata" poster="media/Fight.png" src="media/Demo.mp4" aria-label="Запис матчу Circus Rebels"></video>
-<p><a href="media/Demo.mp4" download>Завантажити MP4</a> · <a href="https://lunatic-dm.itch.io/circus-rebels">Грати онлайн</a></p>
+<nav aria-label="Вибір запису"></nav>
+<p id="summary" aria-live="polite"></p>
+<video controls playsinline preload="metadata"></video>
+<footer></footer>
+<a href="https://lunatic-dm.itch.io/circus-rebels">Грати онлайн</a>
 <h2>Перейти до етапу</h2>
-<section>
-<button data-start="0"><time datetime="PT0S">00:00</time><strong>Головне меню</strong><br>На екрані видно ім’я гравця, баланс і кнопку Play.</button>
-<button data-start="9"><time datetime="PT9S">00:09</time><strong>Колекція</strong><br>Гравець відкриває опис карти й переглядає її характеристики.</button>
-<button data-start="18"><time datetime="PT18S">00:18</time><strong>Вибір персонажів</strong><br>У колоді є вільне місце. Гравець добирає третього артиста.</button>
-<button data-start="25"><time datetime="PT25S">00:25</time><strong>Карта дії</strong><br>Гравець додає карту дії до першого слота під рядом персонажів.</button>
-<button data-start="30"><time datetime="PT30S">00:30</time><strong>Налаштування</strong><br>У меню видно регулятор гучності й вибір мови.</button>
-<button data-start="36"><time datetime="PT36S">00:36</time><strong>Пошук суперника</strong><br>Після підключення починається пошук пари. Його можна скасувати.</button>
-<button data-start="40"><time datetime="PT40S">00:40</time><strong>Початок матчу</strong><br>На арені з’являються імена обох учасників.</button>
-<button data-start="47"><time datetime="PT47S">00:47</time><strong>Хід суперника</strong><br>Верхній ряд належить супернику. Унизу видно власну команду й карту в руці.</button>
-<button data-start="66"><time datetime="PT66S">01:06</time><strong>Стихійні токени</strong><br>Гравець підтверджує набір токенів кнопкою Confirm.</button>
-<button data-start="75"><time datetime="PT75S">01:15</time><strong>Власний хід</strong><br>Напис Your Turn і таймер вказують, хто зараз діє. Праворуч видно запас токенів.</button>
-<button data-start="90"><time datetime="PT90S">01:30</time><strong>Втрати в бою</strong><br>У нижньому ряду залишаються два персонажі. На картах видно стан здоров’я.</button>
-<button data-start="240"><time datetime="PT240S">04:00</time><strong>Останній суперник</strong><br>У верхньому ряду залишається один артист, у нижньому — двоє.</button>
-<button data-start="251"><time datetime="PT251S">04:11</time><strong>Перемога</strong><br>Екран Victory показує підсумок дуелі й нагороду. Можна почати новий матч або повернутися в меню.</button>
-<button data-start="260"><time datetime="PT260S">04:20</time><strong>Повернення до колоди</strong><br>Гравець знову відкриває склад команди.</button>
-</section>
+<section></section>
 </main>
 <script>
-const video=document.querySelector('video')
-const chapters=[...document.querySelectorAll('button')]
-for(const button of chapters) button.onclick=()=>{
-  video.currentTime=Number(button.dataset.start)
-  video.scrollIntoView({block:'center'})
-  video.play()
-}
-video.ontimeupdate=()=>{
-  const current=chapters.filter(b=>Number(b.dataset.start)<=video.currentTime).pop()
-  for(const button of chapters){
-    if(current===button) button.setAttribute('aria-current','true')
-    else button.removeAttribute('aria-current')
+const recordings=[
+  {
+    "file": "DeckBuildingAndDuel.mp4",
+    "title": "Колода та мережева дуель",
+    "duration": "02:02",
+    "img": "Fight",
+    "desc": "Вибір персонажів і карт дій, раунди на арені та нагорода за перемогу.",
+    "chapters": [
+      [
+        0,
+        "Порожня колода"
+      ],
+      [
+        5,
+        "Три персонажі в активній колоді"
+      ],
+      [
+        10,
+        "Характеристики карти Hat Trick"
+      ],
+      [
+        12,
+        "Пропозиції магазину"
+      ],
+      [
+        15,
+        "Головне меню"
+      ],
+      [
+        21,
+        "Представлення учасників дуелі"
+      ],
+      [
+        24,
+        "Підтвердження стихійних токенів"
+      ],
+      [
+        30,
+        "Хід гравця й карти в руці"
+      ],
+      [
+        50,
+        "Два персонажі в команді суперника"
+      ],
+      [
+        105,
+        "Останній персонаж суперника"
+      ],
+      [
+        120,
+        "Перемога й нагорода"
+      ]
+    ]
+  },
+  {
+    "file": "RegistrationAndMatchmaking.mp4",
+    "title": "Реєстрація та пошук суперника",
+    "duration": "01:30",
+    "img": "SignUp",
+    "desc": "Створення профілю, зміна імені й аватара, колекція, магазин та налаштування перед пошуком пари.",
+    "chapters": [
+      [
+        0,
+        "Форма входу"
+      ],
+      [
+        4,
+        "Реєстрація облікового запису"
+      ],
+      [
+        20,
+        "Головне меню"
+      ],
+      [
+        24,
+        "Профіль гравця"
+      ],
+      [
+        28,
+        "Редагування імені"
+      ],
+      [
+        36,
+        "Вибір аватара"
+      ],
+      [
+        44,
+        "Колекція карт"
+      ],
+      [
+        52,
+        "Три персонажі в колоді"
+      ],
+      [
+        56,
+        "Запаси ресурсів"
+      ],
+      [
+        60,
+        "Стартовий набір у магазині"
+      ],
+      [
+        68,
+        "Налаштування гри"
+      ],
+      [
+        80,
+        "Вибір частоти кадрів"
+      ],
+      [
+        84,
+        "Підключення до сесії"
+      ],
+      [
+        88,
+        "Пошук суперника"
+      ]
+    ]
   }
+]
+const player=document.querySelector('video')
+const nav=document.querySelector('nav')
+const list=document.querySelector('section')
+function mark(container,index){
+  Array.from(container.children).forEach((item,i)=>{
+    if(i===index) item.setAttribute('aria-current','true')
+    else item.removeAttribute('aria-current')
+  })
 }
+recordings.forEach((entry,i)=>{
+  const button=document.createElement('button')
+  button.textContent=entry.title+' · '+entry.duration
+  button.onclick=()=>{
+    history.pushState(null,'','?video='+(i+1))
+    selectVideo()
+  }
+  nav.append(button)
+  const link=document.createElement('a')
+  link.href='media/'+entry.file
+  link.download=entry.file
+  link.textContent='Завантажити MP4 · '+entry.title
+  document.querySelector('footer').append(link)
+})
+function selectVideo(){
+  const i=new URLSearchParams(location.search).get('video')==='2'?1:0
+  const entry=recordings[i]
+  mark(nav,i)
+  document.querySelector('#summary').textContent=entry.desc
+  player.pause()
+  player.poster='media/'+entry.img+'.png'
+  player.src='media/'+entry.file
+  player.setAttribute('aria-label',entry.title)
+  list.replaceChildren()
+  for(const [seconds,label] of entry.chapters){
+    const button=document.createElement('button')
+    const stamp=document.createElement('time')
+    stamp.dateTime='PT'+seconds+'S'
+    stamp.textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+    button.append(stamp,label)
+    button.onclick=()=>{
+      player.currentTime=seconds
+      player.scrollIntoView({block:'center'})
+      player.play()
+    }
+    list.append(button)
+  }
+  player.ontimeupdate=()=>mark(list,entry.chapters.filter(([t])=>t<=player.currentTime).length-1)
+  mark(list,0)
+}
+window.onpopstate=selectVideo
+selectVideo()
 </script>
 </html>
