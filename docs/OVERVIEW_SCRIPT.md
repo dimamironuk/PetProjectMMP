@@ -4,10 +4,10 @@
 
 | Запис | Зміст | Завантаження |
 |---|---|---|
-| [<img src="media/Fight.png" width="100" alt="Колода та мережева дуель">](https://dimamironuk.github.io/PetProjectMMP/?video=1) | [**▶ Колода та мережева дуель**](https://dimamironuk.github.io/PetProjectMMP/?video=1) · 02:02<br>Вибір персонажів і карт дій, раунди на арені та нагорода за перемогу. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/DeckBuildingAndDuel.mp4) |
-| [<img src="media/SignUp.png" width="100" alt="Реєстрація та пошук суперника">](https://dimamironuk.github.io/PetProjectMMP/?video=2) | [**▶ Реєстрація та пошук суперника**](https://dimamironuk.github.io/PetProjectMMP/?video=2) · 01:30<br>Створення профілю, зміна імені й аватара, колекція, магазин та налаштування перед пошуком пари. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/RegistrationAndMatchmaking.mp4) |
+| [<img src="media/Fight.png" width="100" alt="Колода та мережева дуель">](https://dimamironuk.github.io/PetProjectMMP/index.html?video=1&v=20261222) | [**▶ Колода та мережева дуель**](https://dimamironuk.github.io/PetProjectMMP/index.html?video=1&v=20261222) · 02:02<br>Вибір персонажів і карт дій, раунди на арені та нагорода за перемогу. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/DeckBuildingAndDuel.mp4) |
+| [<img src="media/SignUp.png" width="100" alt="Реєстрація та пошук суперника">](https://dimamironuk.github.io/PetProjectMMP/index.html?video=2&v=20261222) | [**▶ Реєстрація та пошук суперника**](https://dimamironuk.github.io/PetProjectMMP/index.html?video=2&v=20261222) · 01:30<br>Створення профілю, зміна імені й аватара, колекція, магазин та налаштування перед пошуком пари. | [Завантажити MP4](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/RegistrationAndMatchmaking.mp4) |
 
-## [Колода та мережева дуель](https://dimamironuk.github.io/PetProjectMMP/?video=1)
+## [Колода та мережева дуель](https://dimamironuk.github.io/PetProjectMMP/index.html?video=1&v=20261222)
 
 | Час | Етап |
 |---|---|
@@ -23,7 +23,7 @@
 | 01:45 | Останній персонаж суперника |
 | 02:00 | Перемога й нагорода |
 
-## [Реєстрація та пошук суперника](https://dimamironuk.github.io/PetProjectMMP/?video=2)
+## [Реєстрація та пошук суперника](https://dimamironuk.github.io/PetProjectMMP/index.html?video=2&v=20261222)
 
 | Час | Етап |
 |---|---|
