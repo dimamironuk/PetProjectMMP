@@ -2,13 +2,13 @@
 
 ## Середовище та сцени
 
-Ми використовуємо Unity 2022.3.62f1, C#, Universal Render Pipeline, Unity UI та TextMeshPro. Вебверсія працює через Unity WebGL на [itch.io](https://lunatic-dm.itch.io/circus-rebels). Для локальної роботи відкрийте корінь проєкту в Unity Hub, дочекайтеся відновлення пакетів і почніть зі сцени `Assets/Scenes/Loby.unity`.
+Проєкт використовує Unity 2022.3.62f1, C#, Universal Render Pipeline, Unity UI та TextMeshPro. Вебверсія працює через Unity WebGL на [itch.io](https://lunatic-dm.itch.io/circus-rebels). Для локальної роботи відкрийте корінь проєкту в Unity Hub, дочекайтеся відновлення пакетів і почніть зі сцени `Assets/Scenes/Loby.unity`.
 
 Порядок сцен у [налаштуваннях збірки](../ProjectSettings/EditorBuildSettings.asset) важливий для переходів за індексом. У сцені 0 (`Loby`) працюють вхід, меню, конструктор колод і пошук. Сцена 1 (`Arena`) містить поле бою та інтерфейс результатів.
 
 ## Архітектура
 
-Залежності між компонентами налаштовуємо через Zenject. [ProjectInstaller](../Assets/Script/Core/Installers/ProjectInstaller.cs) реєструє сервіси авторизації, даних гравця й налаштувань, каталог карт, інвентар і конструктор колод. [GameInstaller](../Assets/Script/Core/Installers/GameInstaller.cs) пов’язує об’єкти арени з контролером матчу, колодою, рукою та параметрами токенів.
+Zenject керує залежностями між компонентами. [ProjectInstaller](../Assets/Script/Core/Installers/ProjectInstaller.cs) реєструє сервіси авторизації, даних гравця й налаштувань, каталог карт, інвентар і конструктор колод. [GameInstaller](../Assets/Script/Core/Installers/GameInstaller.cs) пов’язує об’єкти арени з контролером матчу, колодою, рукою та параметрами токенів.
 
 ## Вхід і дані гравця
 

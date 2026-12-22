@@ -3,7 +3,7 @@
 # Circus Rebels
 
 [![Грати онлайн](https://img.shields.io/badge/Грати_онлайн-itch.io-971c31?style=for-the-badge)](https://lunatic-dm.itch.io/circus-rebels)
-[**▶ Відеоогляд**](docs/OVERVIEW_SCRIPT.md) · [**Документація**](#документація) · [**Передача проєкту**](docs/HANDOVER.md)
+[**▶ Відеоогляд**](https://dimamironuk.github.io/PetProjectMMP/) · [**Документація**](#документація) · [**Передача проєкту**](docs/HANDOVER.md)
 
 У тактичній картковій дуелі **1 на 1** ви керуєте трупою з трьох артистів темного французького цирку. Вибирайте цілі, витрачайте стихійні токени й захищайте своїх артистів від атак суперника.
 
@@ -27,7 +27,7 @@
 
 ## Мультиплеєр і технології
 
-Ми розробили гру на **Unity 2022.3.62f1** мовою **C#**. За облікові записи й трофеї відповідає PlayFab. Photon Fusion об’єднує двох гравців у сесію та синхронізує ходи й стан арени. Браузерна версія працює на Unity WebGL.
+Гру розроблено на **Unity 2022.3.62f1** мовою **C#**. За облікові записи й трофеї відповідає PlayFab. Photon Fusion об’єднує двох гравців у сесію та синхронізує ходи й стан арени. Браузерна версія працює на Unity WebGL.
 
 ## Як запустити гру
 
@@ -40,13 +40,11 @@
 
 ## Відеоогляд
 
-[<img src="docs/media/Fight.png" width="165" alt="Переглянути запис дуелі Circus Rebels">](docs/media/Demo.mp4)
+[<img src="docs/media/Fight.png" width="128" alt="Переглянути запис дуелі Circus Rebels">](https://dimamironuk.github.io/PetProjectMMP/)
 
-[**▶ Переглянути відео**](docs/media/Demo.mp4) · [Завантажити MP4 (35,2 МБ)](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/Demo.mp4)
+[**▶ Переглянути відео**](https://dimamironuk.github.io/PetProjectMMP/) · [**Завантажити MP4**](https://github.com/dimamironuk/PetProjectMMP/raw/refs/heads/main/docs/media/Demo.mp4)
 
-За 4 хв 32 с ми показуємо, як зібрати колоду, знайти суперника й виграти дуель. Запис починається після входу в гру.
-
-GitHub може запропонувати завантаження. Щоб переглянути запис із переходами між етапами, відкрийте в браузері файл `docs/index.html` із локальної копії проєкту. Збережіть поруч папку `media`.
+У записі показано формування колоди, пошук суперника, перебіг дуелі та нарахування нагород.
 
 ## Команда
 
