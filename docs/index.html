@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circus Rebels · Відеоогляд</title>
+<style>
+body{margin:auto;padding:1rem;max-width:52rem;background:#200d14;color:#fff0d8;font:1rem/1.5 system-ui}
+video{display:block;width:100%;height:62vh;background:#10070a;border-radius:1rem}
+a,time{color:#ffd38d}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.6rem}
+button{font:inherit;text-align:left;color:inherit;background:#471729;border:1px solid #904054;border-radius:.6rem;padding:.75rem;cursor:pointer}
+button:hover,button:focus-visible,button[aria-current]{background:#83223b;border-color:#ffd38d}
+time{font-weight:bold;margin-right:.6em}
+</style>
+<main>
+<h1>Circus Rebels · Відеоогляд</h1>
+<p>Команда T1 · Від вибору персонажів до перемоги в мережевій дуелі</p>
+<video controls playsinline preload="metadata" poster="media/Fight.png" src="media/Demo.mp4" aria-label="Запис матчу Circus Rebels"></video>
+<p><a href="media/Demo.mp4" download>Завантажити MP4</a> · <a href="https://lunatic-dm.itch.io/circus-rebels">Грати онлайн</a></p>
+<h2>Перейти до етапу</h2>
+<section>
+<button data-start="0"><time datetime="PT0S">00:00</time><strong>Головне меню</strong><br>На екрані видно ім’я гравця, баланс і кнопку Play.</button>
+<button data-start="9"><time datetime="PT9S">00:09</time><strong>Колекція</strong><br>Гравець відкриває опис карти й переглядає її характеристики.</button>
+<button data-start="18"><time datetime="PT18S">00:18</time><strong>Вибір персонажів</strong><br>У колоді є вільне місце. Гравець добирає третього артиста.</button>
+<button data-start="25"><time datetime="PT25S">00:25</time><strong>Карта дії</strong><br>Під трьома персонажами з’являється карта із солодкою ватою.</button>
+<button data-start="30"><time datetime="PT30S">00:30</time><strong>Налаштування</strong><br>У меню видно регулятор гучності й вибір мови.</button>
+<button data-start="36"><time datetime="PT36S">00:36</time><strong>Пошук суперника</strong><br>Після підключення починається пошук пари. Його можна скасувати.</button>
+<button data-start="40"><time datetime="PT40S">00:40</time><strong>Початок матчу</strong><br>На арені з’являються імена обох учасників.</button>
+<button data-start="47"><time datetime="PT47S">00:47</time><strong>Хід суперника</strong><br>Верхній ряд належить супернику. Унизу видно власну команду й карту в руці.</button>
+<button data-start="66"><time datetime="PT66S">01:06</time><strong>Стихійні токени</strong><br>Гравець підтверджує набір токенів кнопкою Confirm.</button>
+<button data-start="75"><time datetime="PT75S">01:15</time><strong>Власний хід</strong><br>Напис Your Turn і таймер вказують, хто зараз діє. Праворуч видно запас токенів.</button>
+<button data-start="90"><time datetime="PT90S">01:30</time><strong>Втрати в бою</strong><br>У нижньому ряду залишаються два персонажі. На картах видно стан здоров’я.</button>
+<button data-start="240"><time datetime="PT240S">04:00</time><strong>Останній суперник</strong><br>У верхньому ряду залишається один артист, у нижньому — двоє.</button>
+<button data-start="251"><time datetime="PT251S">04:11</time><strong>Перемога</strong><br>Екран Victory показує підсумок дуелі й нагороду. Можна почати новий матч або повернутися в меню.</button>
+<button data-start="260"><time datetime="PT260S">04:20</time><strong>Повернення до колоди</strong><br>Гравець знову відкриває склад команди.</button>
+</section>
+</main>
+<script>
+const video=document.querySelector('video')
+const chapters=[...document.querySelectorAll('button')]
+for(const button of chapters) button.onclick=()=>{
+  video.currentTime=Number(button.dataset.start)
+  video.scrollIntoView({block:'center'})
+  video.play()
+}
+video.ontimeupdate=()=>{
+  const current=chapters.filter(b=>Number(b.dataset.start)<=video.currentTime).pop()
+  for(const button of chapters){
+    if(current===button) button.setAttribute('aria-current','true')
+    else button.removeAttribute('aria-current')
+  }
+}
+</script>
+</html>
