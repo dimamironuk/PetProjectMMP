@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Ability_Colette
   m_EditorClassIdentifier: 
   abilityName: Crimson Embrace
-  description: Restores 1 HP and increases an ally's damage by 1 for the next round.
+  description: Deals 1 damage, restores 1 HP to herself and gives all allies +1 damage until the end of the next round.
   cost:
-    element: {fileID: 11400000, guid: 6c5341bf93fbea04597a6e4b55fe3e11, type: 2}
+    element: {fileID: 11400000, guid: 8191ffccc9a1ecd4f8f0e5f9b8c4e39c, type: 2}
     elementAmount: 1
     genericAmount: 1
   targetType: 0

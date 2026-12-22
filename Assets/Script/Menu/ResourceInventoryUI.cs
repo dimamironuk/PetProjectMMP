@@ -15,6 +15,7 @@ public class ResourceInventoryUI : MonoBehaviour
     [SerializeField] private ResourceEntry[] resources;
     [SerializeField] private ResourceItemUI resourcePrefab;
     [SerializeField] private Transform resourcesParent;
+    [SerializeField] private ResourceInfoPopupUI infoPopup;
 
     private readonly List<ResourceItemUI> spawnedItems = new List<ResourceItemUI>();
     private IPlayerDataService playerDataService;
@@ -72,7 +73,7 @@ public class ResourceInventoryUI : MonoBehaviour
             ResourceItemUI item = Instantiate(resourcePrefab, resourcesParent);
 
             item.gameObject.SetActive(true);
-            item.Setup(entry.element, entry.sprite, playerDataService);
+            item.Setup(entry.element, entry.sprite, playerDataService, infoPopup);
 
             spawnedItems.Add(item);
         }

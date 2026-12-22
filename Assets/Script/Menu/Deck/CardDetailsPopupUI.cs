@@ -272,6 +272,7 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
         SetupUpgradeProgress();
 
         gameObject.SetActive(true);
+        FitTextBlock();
         SetRaycastBlocking(true);
         PlayOpenAnimation();
     }
@@ -398,18 +399,77 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
         }
     }
 
+    private float nameMaxFontSize;
+
+    [Header("Text block (name + rarity + description)")]
+    [SerializeField] private float maxTextBlockLift = 60f;
+    private bool textBlockCaptured;
+    private RectTransform rarityRect;
+    private Vector2 nameBasePosition;
+    private Vector2 rarityBasePosition;
+    private Vector2 descriptionBasePosition;
+    private Vector2 descriptionBaseSize;
+
+    private void FitTextBlock()
+    {
+        if (cardDescriptionText == null) return;
+
+        RectTransform nameRect = cardNameText != null ? cardNameText.rectTransform : null;
+        RectTransform descriptionRect = cardDescriptionText.rectTransform;
+        if (!textBlockCaptured)
+        {
+            rarityRect = rarityBannerImage != null ? rarityBannerImage.rectTransform : null;
+            if (nameRect != null) nameBasePosition = nameRect.anchoredPosition;
+            if (rarityRect != null) rarityBasePosition = rarityRect.anchoredPosition;
+            descriptionBasePosition = descriptionRect.anchoredPosition;
+            descriptionBaseSize = descriptionRect.sizeDelta;
+            textBlockCaptured = true;
+        }
+
+        float lift = 0f;
+        const float liftStep = 10f;
+        while (true)
+        {
+            if (nameRect != null) nameRect.anchoredPosition = nameBasePosition + new Vector2(0f, lift);
+            if (rarityRect != null) rarityRect.anchoredPosition = rarityBasePosition + new Vector2(0f, lift);
+            descriptionRect.anchoredPosition = descriptionBasePosition + new Vector2(0f, lift);
+            descriptionRect.sizeDelta = descriptionBaseSize + new Vector2(0f, lift);
+
+            Canvas.ForceUpdateCanvases();
+            cardDescriptionText.ForceMeshUpdate();
+            bool fits = cardDescriptionText.textBounds.size.y <= descriptionRect.rect.height + 1f;
+            if (fits || lift >= maxTextBlockLift || !cardDescriptionText.gameObject.activeInHierarchy) break;
+            lift = Mathf.Min(maxTextBlockLift, lift + liftStep);
+        }
+    }
+    [SerializeField] private float descriptionMinFontSize = 18f;
+    [SerializeField] private float descriptionMaxFontSize = 30f;
+
     private void SetupOverview(CardData cardData)
     {
         string displayName = string.IsNullOrWhiteSpace(cardData.CardName) ? cardData.name : cardData.CardName;
 
         if (cardNameText != null)
+        {
+            if (nameMaxFontSize <= 0f) nameMaxFontSize = cardNameText.fontSize;
+            cardNameText.enableWordWrapping = false;
+            cardNameText.enableAutoSizing = true;
+            cardNameText.fontSizeMax = nameMaxFontSize;
+            cardNameText.fontSizeMin = Mathf.Min(18f, nameMaxFontSize);
             cardNameText.text = displayName;
+        }
 
         if (cardDescriptionText != null)
         {
             int level = currentState != null ? Mathf.Max(1, currentState.Level) : 1;
+            cardDescriptionText.enableWordWrapping = true;
+            cardDescriptionText.enableAutoSizing = true;
+            cardDescriptionText.fontSizeMin = descriptionMinFontSize;
+            cardDescriptionText.fontSizeMax = descriptionMaxFontSize;
             cardDescriptionText.text = BuildCardDescription(cardData, displayName, level);
         }
+
+        FitTextBlock();
 
         if (cardIcon != null)
         {
@@ -438,25 +498,19 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
             AbilityData ability = character.Ability;
             if (ability != null)
             {
-                string effectSummary = CompactEffectSummary(ability, level);
-
                 if (builder.Length > 0)
-                    builder.Append("\n");
+                    builder.Append("\n\n");
 
                 builder.Append("<b>")
                     .Append(ability.AbilityName.ToUpperInvariant())
                     .Append("</b>");
 
-                if (!string.IsNullOrWhiteSpace(effectSummary))
-                {
-                    builder.Append("\n").Append(effectSummary);
-                }
-                else
-                {
-                    string abilityDescription = CompactText(ability.Description, 115);
-                    if (!string.IsNullOrWhiteSpace(abilityDescription))
-                        builder.Append("\n").Append(abilityDescription);
-                }
+                string abilityDescription = CompactText(ability.Description, 140);
+                if (string.IsNullOrWhiteSpace(abilityDescription))
+                    abilityDescription = CompactEffectSummary(ability, level);
+
+                if (!string.IsNullOrWhiteSpace(abilityDescription))
+                    builder.Append("\n").Append(abilityDescription);
             }
 
             if (builder.Length == 0)
@@ -471,20 +525,8 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
 
             if (!string.IsNullOrWhiteSpace(cardData.Description))
                 builder.Append(cardData.Description.Trim());
-
-            string targetDescription = GetActionTargetDescription(actionCard.TargetType);
-            if (!string.IsNullOrWhiteSpace(targetDescription))
-            {
-                if (builder.Length > 0) builder.Append('\n');
-                builder.Append("<b>Target:</b> ").Append(targetDescription);
-            }
-
-            string effectsDescription = actionCard.GetEffectSummaryAtLevel(level);
-            if (!string.IsNullOrWhiteSpace(effectsDescription))
-            {
-                if (builder.Length > 0) builder.Append('\n');
-                builder.Append(effectsDescription);
-            }
+            else
+                builder.Append(actionCard.GetEffectSummaryAtLevel(level));
 
             if (builder.Length == 0)
                 builder.Append("Action card has no configured effects.");
@@ -577,7 +619,7 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
 
             if (attackRoot != null) attackRoot.SetActive(true);
             if (attackText != null)
-                attackText.text = FormatDamage(character.GetAttackDamageAtLevel(level));
+                attackText.text = FormatCharacterDamage(character.Ability, level);
 
             if (synergyRoot != null) synergyRoot.SetActive(character.Element != null);
             if (synergyText != null)
@@ -611,6 +653,37 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
             SetAttackStat(false, 0f);
             if (synergyRoot != null) synergyRoot.SetActive(false);
         }
+        StackStatBars();
+    }
+
+    private float statBarsTopY = float.NaN;
+    private float statBarsStep;
+
+    private void StackStatBars()
+    {
+        RectTransform[] bars =
+        {
+            attackRoot != null ? attackRoot.transform as RectTransform : null,
+            hpRoot != null ? hpRoot.transform as RectTransform : null,
+            synergyRoot != null ? synergyRoot.transform as RectTransform : null
+        };
+
+        if (float.IsNaN(statBarsTopY))
+        {
+            if (bars[0] == null || bars[1] == null) return;
+            statBarsTopY = bars[0].anchoredPosition.y;
+            statBarsStep = bars[1].anchoredPosition.y - bars[0].anchoredPosition.y;
+        }
+
+        int index = 0;
+        for (int i = 0; i < bars.Length; i++)
+        {
+            if (bars[i] == null || !bars[i].gameObject.activeSelf) continue;
+            Vector2 position = bars[i].anchoredPosition;
+            position.y = statBarsTopY + statBarsStep * index;
+            bars[i].anchoredPosition = position;
+            index++;
+        }
     }
 
     private void SetAttackStat(bool hasDamageEffect, float damage)
@@ -620,6 +693,30 @@ public class CardDetailsPopupUI : MonoBehaviour, IPointerClickHandler
 
         if (attackText != null)
             attackText.text = hasDamageEffect ? FormatDamage(damage) : string.Empty;
+    }
+
+    private static string FormatCharacterDamage(AbilityData ability, int level)
+    {
+        if (ability == null || ability.Effects == null) return "0";
+
+        float immediate = 0f;
+        float later = 0f;
+        for (int i = 0; i < ability.Effects.Count; i++)
+        {
+            CardEffectData effect = ability.Effects[i];
+            if (effect is DamageOverTimeEffect dot)
+            {
+                float perRound = dot.ScalePower(dot.DamagePerRound, level);
+                immediate += perRound;
+                later += perRound * Mathf.Max(0, dot.DurationRounds - 1);
+            }
+            else if (effect != null && effect.IsDamageEffect)
+            {
+                immediate += effect.GetDamageAmountAtLevel(level);
+            }
+        }
+
+        return later > 0f ? FormatDamage(immediate) + "+" + FormatDamage(later) : FormatDamage(immediate);
     }
 
     private static string FormatDamage(float damage)

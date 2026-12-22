@@ -18,6 +18,7 @@ public class CardPlayService
     private readonly List<ICardPlayHandler> handlers;
 
     [InjectOptional] private MatchNetworkController matchController;
+    [InjectOptional] private IPlayerDataService playerData;
 
     public event Action<CardData> CardPlayed;
     public event Action<CardData, PlayRejectReason> PlayRejected;
@@ -75,7 +76,8 @@ public class CardPlayService
             }
 
             string cardId = !string.IsNullOrEmpty(card.CardId) ? card.CardId : card.name;
-            matchController.RPC_RequestPlayCard(new NetworkString<_64>(cardId), target.TargetSlot, targetIsAlly);
+            int cardLevel = CardLevels.GetLevel(playerData, card);
+            matchController.RPC_RequestPlayCard(new NetworkString<_64>(cardId), target.TargetSlot, targetIsAlly, cardLevel);
             sentThroughNetwork = true;
         }
 

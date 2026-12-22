@@ -47,11 +47,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1690319073280
-    m_Localized: "N\xC3O TEM UMA CONTA?"
+    m_Localized: "N\u00c3O TEM UMA CONTA?\n<size=82%><u><color=#FFD54F>CADASTRAR</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 1720681639936
-    m_Localized: "J\xC1 TEM UMA CONTA?"
+    m_Localized: "J\u00c1 TEM UMA CONTA?\n<size=82%><u><color=#FFD54F>ENTRAR</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 2458044477440

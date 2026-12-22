@@ -432,10 +432,10 @@ public class DeckBuilderUI : MonoBehaviour
         collectionSortDropdown.ClearOptions();
         collectionSortDropdown.AddOptions(new List<string>
         {
-            "Level (High to Low)",
-            "Cost (Low to High)",
-            "Rarity (High to Low)",
-            "Type / Name"
+            "Level",
+            "Cost",
+            "Rarity",
+            "Type"
         });
         collectionSortDropdown.SetValueWithoutNotify((int)currentSortMode);
         collectionSortDropdown.RefreshShownValue();

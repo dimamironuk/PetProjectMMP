@@ -47,11 +47,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1690319073280
-    m_Localized: "\u8FD8\u6CA1\u6709\u8D26\u53F7\uFF1F"
+    m_Localized: "\u8fd8\u6ca1\u6709\u8d26\u53f7\uff1f\n<size=82%><u><color=#FFD54F>\u6ce8\u518c</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 1720681639936
-    m_Localized: "\u5DF2\u6709\u8D26\u53F7\uFF1F"
+    m_Localized: "\u5df2\u6709\u8d26\u53f7\uff1f\n<size=82%><u><color=#FFD54F>\u767b\u5f55</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 2458044477440

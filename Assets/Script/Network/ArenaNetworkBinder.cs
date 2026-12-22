@@ -101,9 +101,12 @@ public class ArenaNetworkBinder : MonoBehaviour
 
         if (localProfileUI != null)
         {
+            localProfileUI.SetAvatar(PlayerProfileStore.AvatarIndex);
             localProfileUI.UpdateProfile(nick, trophies);
         }
     }
+
+    private int lastOpponentAvatar = -99;
 
     private void UpdateOpponentData()
     {
@@ -121,6 +124,12 @@ public class ArenaNetworkBinder : MonoBehaviour
             {
                 opponentProfileUI.UpdateProfile(currentNick, currentTrophies);
             }
+        }
+
+        if (opponentProfileUI != null && opponent.AvatarIndex != lastOpponentAvatar)
+        {
+            lastOpponentAvatar = opponent.AvatarIndex;
+            opponentProfileUI.SetAvatar(lastOpponentAvatar);
         }
 
         if (!opponent.IsReady || opponentBoard == null || catalog == null) return;

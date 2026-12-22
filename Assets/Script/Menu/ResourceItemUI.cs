@@ -10,10 +10,41 @@ public class ResourceItemUI : MonoBehaviour
     private Sprite resourceSprite;
     private ElementData element;
     private IPlayerDataService playerDataService;
+    private ResourceInfoPopupUI infoPopup;
+    private Button button;
 
     private void Awake()
     {
         ResolveReferences();
+    }
+
+    public void Setup(ElementData resource, Sprite sprite, IPlayerDataService service, ResourceInfoPopupUI popup)
+    {
+        infoPopup = popup;
+        Setup(resource, sprite, service);
+
+        if (button == null) button = GetComponent<Button>();
+        if (button == null)
+        {
+            button = gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = tokenImage;
+        }
+
+        button.onClick.RemoveListener(OpenInfo);
+        button.onClick.AddListener(OpenInfo);
+    }
+
+    private void OpenInfo()
+    {
+        if (infoPopup == null || element == null) return;
+
+        int maximumAmount = playerDataService != null
+            ? playerDataService.GetElementResourceMax(element)
+            : Mathf.Max(1, element.maxInventoryAmount);
+        int currentAmount = playerDataService != null ? playerDataService.GetElementResource(element) : 0;
+
+        infoPopup.Show(element, resourceSprite, currentAmount, maximumAmount);
     }
 
     public void Setup(ElementData resource, Sprite sprite, IPlayerDataService service)

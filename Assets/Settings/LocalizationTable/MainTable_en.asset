@@ -47,11 +47,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1690319073280
-    m_Localized: DON'T HAVE AN ACCOUNT?
+    m_Localized: "Don't have an account?\n<size=82%><u><color=#FFD54F>SIGN UP</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 1720681639936
-    m_Localized: ALREADY HAVE AN ACCOUNT?
+    m_Localized: "Already have an account?\n<size=82%><u><color=#FFD54F>SIGN IN</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 2458044477440
@@ -59,7 +59,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2476398751744
-    m_Localized: Searching for opponent...
+    m_Localized: "Finding opponent..."
     m_Metadata:
       m_Items: []
   - m_Id: 2497068281856

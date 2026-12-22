@@ -47,11 +47,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1690319073280
-    m_Localized: "\xBFNO TIENES UNA CUENTA?"
+    m_Localized: "\u00bfNO TIENES UNA CUENTA?\n<size=82%><u><color=#FFD54F>REGISTRARSE</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 1720681639936
-    m_Localized: "\xBFYA TIENES UNA CUENTA?"
+    m_Localized: "\u00bfYA TIENES UNA CUENTA?\n<size=82%><u><color=#FFD54F>INICIAR SESI\u00d3N</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 2458044477440

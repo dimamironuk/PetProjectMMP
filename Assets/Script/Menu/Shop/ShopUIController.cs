@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
@@ -7,30 +6,23 @@ using Zenject;
 
 public class ShopUIController : MonoBehaviour
 {
-    [Serializable]
-    private class ShopOfferEntry
-    {
-        public ElementData element;
-        public Sprite resourceSprite;
-        [Min(1)] public int pricePerToken = 100;
-    }
-
-    [Header("Shop Setup")]
-    [SerializeField] private Transform offersRoot;
-    [SerializeField] private ShopOfferUI offerPrefab;
-    [SerializeField] private ShopOfferEntry[] shopOffers;
-
-    [Header("Shop Header")]
+    [Header("Balance")]
     [SerializeField] private TMP_Text coinsBalanceText;
-    [SerializeField] private TMP_Text statusText;
-    [SerializeField] private string purchaseSuccessMessage = "PURCHASE SUCCESSFUL";
-    [SerializeField] private string purchaseFailedMessage = "PURCHASE FAILED";
+    [SerializeField] private TMP_Text crystalsBalanceText;
 
-    private readonly List<ShopOfferUI> spawnedOffers = new List<ShopOfferUI>();
-    private readonly List<ShopOfferEntry> spawnedEntries = new List<ShopOfferEntry>();
+    [Header("Popup")]
+    [SerializeField] private ShopToastUI toast;
+
+    [Header("Messages")]
+    [SerializeField] private string notEnoughCoinsMessage = "Not enough coins";
+    [SerializeField] private string notEnoughCrystalsMessage = "Not enough crystals";
+    [SerializeField] private string maxCapacityMessage = "You already have the maximum amount";
+    [SerializeField] private string donationUnavailableMessage = "Donations are temporarily unavailable";
+    [SerializeField] private string purchaseSuccessMessage = "Purchase successful!";
+
+    private readonly List<ShopItemUI> items = new List<ShopItemUI>();
     private IPlayerDataService playerDataService;
     private bool isSubscribed;
-    private bool offersCreated;
 
     [Inject]
     public void Construct(IPlayerDataService service)
@@ -38,165 +30,139 @@ public class ShopUIController : MonoBehaviour
         playerDataService = service;
 
         if (isActiveAndEnabled)
-            ActivateShop();
+            Activate();
     }
 
     private void OnEnable()
     {
-        ActivateShop();
+        Activate();
     }
 
     private void OnDisable()
     {
-        DeactivateShop();
+        Deactivate();
     }
 
     private void OnDestroy()
     {
-        DeactivateShop();
+        Deactivate();
     }
 
-    public void RebuildShop()
+    private void Activate()
     {
-        ClearSpawnedOffers();
-        offersCreated = false;
+        items.Clear();
+        GetComponentsInChildren(true, items);
 
-        if (playerDataService != null)
-            CreateOffers();
+        for (int i = 0; i < items.Count; i++)
+            items[i].Bind(this);
 
-        RefreshShop();
+        if (playerDataService != null && !isSubscribed)
+        {
+            playerDataService.DataChanged += RefreshBalance;
+            isSubscribed = true;
+        }
+
+        RefreshBalance();
     }
 
-    public void RefreshShop()
+    private void Deactivate()
     {
-        if (playerDataService == null)
-            return;
+        if (isSubscribed && playerDataService != null)
+        {
+            playerDataService.DataChanged -= RefreshBalance;
+            isSubscribed = false;
+        }
+    }
+
+    private void RefreshBalance()
+    {
+        if (playerDataService == null) return;
 
         if (coinsBalanceText != null)
             coinsBalanceText.text = FormatValue(playerDataService.Coins);
 
-        for (int i = 0; i < spawnedOffers.Count; i++)
-        {
-            if (spawnedOffers[i] != null)
-                spawnedOffers[i].Refresh();
-        }
+        if (crystalsBalanceText != null)
+            crystalsBalanceText.text = FormatValue(playerDataService.Tickets);
     }
 
-    private void ActivateShop()
+    public void TryBuy(ShopItemUI item)
     {
+        if (item == null) return;
+
+        if (item.currency == ShopCurrency.RealMoney)
+        {
+            Deny(item, donationUnavailableMessage);
+            return;
+        }
+
         if (playerDataService == null)
-            return;
-
-        if (!isSubscribed)
         {
-            playerDataService.DataChanged += HandleDataChanged;
-            isSubscribed = true;
+            Deny(item, "Shop is not ready yet");
+            return;
         }
 
-        if (!offersCreated)
-            CreateOffers();
+        int balance = item.currency == ShopCurrency.Coins ? playerDataService.Coins : playerDataService.Tickets;
+        if (balance < item.price)
+        {
+            Deny(item, item.currency == ShopCurrency.Coins ? notEnoughCoinsMessage : notEnoughCrystalsMessage);
+            return;
+        }
+
+        if (item.rewardType == ShopRewardType.ElementToken)
+        {
+            if (item.element == null)
+            {
+                Deny(item, "Item is not configured");
+                return;
+            }
+
+            int current = playerDataService.GetElementResource(item.element);
+            int max = playerDataService.GetElementResourceMax(item.element);
+            if ((long)current + item.rewardAmount > max)
+            {
+                Deny(item, maxCapacityMessage);
+                return;
+            }
+        }
+
+        if (item.currency == ShopCurrency.Coins)
+            playerDataService.AddCoins(-item.price);
         else
-            BindSpawnedOffers();
+            playerDataService.AddTickets(-item.price);
 
-        RefreshShop();
-
-        if (statusText != null)
-            statusText.text = string.Empty;
-    }
-
-    private void DeactivateShop()
-    {
-        if (isSubscribed && playerDataService != null)
+        switch (item.rewardType)
         {
-            playerDataService.DataChanged -= HandleDataChanged;
-            isSubscribed = false;
+            case ShopRewardType.Coins:
+                playerDataService.AddCoins(item.rewardAmount);
+                break;
+            case ShopRewardType.Crystals:
+                playerDataService.AddTickets(item.rewardAmount);
+                break;
+            case ShopRewardType.ElementToken:
+                playerDataService.AddElementResource(item.element, item.rewardAmount);
+                break;
+            case ShopRewardType.StarterPack:
+                playerDataService.AddCoins(item.starterPackCoins);
+                playerDataService.AddTickets(item.starterPackCrystals);
+                break;
         }
 
-        for (int i = 0; i < spawnedOffers.Count; i++)
-        {
-            if (spawnedOffers[i] != null)
-                spawnedOffers[i].Unbind();
-        }
+        item.PlayPurchaseAnimation();
+        ShowToast(purchaseSuccessMessage);
     }
 
-    private void CreateOffers()
+    private void Deny(ShopItemUI item, string message)
     {
-        if (offersCreated || offersRoot == null || offerPrefab == null || shopOffers == null)
-            return;
-
-        HashSet<ElementData> uniqueElements = new HashSet<ElementData>();
-
-        for (int i = 0; i < shopOffers.Length; i++)
-        {
-            ShopOfferEntry entry = shopOffers[i];
-
-            if (entry == null || entry.element == null || !uniqueElements.Add(entry.element))
-                continue;
-
-            ShopOfferUI offer = Instantiate(offerPrefab, offersRoot);
-            offer.gameObject.SetActive(true);
-            spawnedOffers.Add(offer);
-            spawnedEntries.Add(entry);
-
-            offer.Setup(
-                entry.element,
-                entry.resourceSprite,
-                Mathf.Max(1, entry.pricePerToken),
-                playerDataService,
-                HandlePurchaseResult);
-        }
-
-        offersCreated = true;
+        item.PlayDeniedAnimation();
+        ShowToast(message);
     }
 
-    private void BindSpawnedOffers()
+    private void ShowToast(string message)
     {
-        int count = Mathf.Min(spawnedOffers.Count, spawnedEntries.Count);
-
-        for (int i = 0; i < count; i++)
-        {
-            if (spawnedOffers[i] == null || spawnedEntries[i] == null)
-                continue;
-
-            ShopOfferEntry entry = spawnedEntries[i];
-            spawnedOffers[i].Setup(
-                entry.element,
-                entry.resourceSprite,
-                Mathf.Max(1, entry.pricePerToken),
-                playerDataService,
-                HandlePurchaseResult);
-        }
-    }
-
-    private void ClearSpawnedOffers()
-    {
-        for (int i = spawnedOffers.Count - 1; i >= 0; i--)
-        {
-            if (spawnedOffers[i] == null)
-                continue;
-
-            spawnedOffers[i].Unbind();
-            Destroy(spawnedOffers[i].gameObject);
-        }
-
-        spawnedOffers.Clear();
-        spawnedEntries.Clear();
-    }
-
-    private void HandleDataChanged()
-    {
-        RefreshShop();
-    }
-
-    private void HandlePurchaseResult(bool success)
-    {
-        if (statusText == null)
-            return;
-
-        statusText.text = success ? purchaseSuccessMessage : purchaseFailedMessage;
-        statusText.color = success
-            ? new Color(0.34f, 0.72f, 0.38f, 1f)
-            : new Color(0.86f, 0.22f, 0.18f, 1f);
+        if (toast != null)
+            toast.Show(message);
+        else
+            Debug.Log("[Shop] " + message, this);
     }
 
     private static string FormatValue(int value)

@@ -18,6 +18,8 @@ public class MatchResultController : MonoBehaviour
     [SerializeField] private TMP_Text opponentPlayerNameText;
     [SerializeField] private TMP_Text trophyDeltaText;
     [SerializeField] private TMP_Text coinDeltaText;
+    [SerializeField] private Image playerAvatarImage;
+    [SerializeField] private Image opponentAvatarImage;
     [SerializeField] private GameObject victoryGlow;
     [SerializeField] private CanvasGroup victoryGlowCanvasGroup;
     [SerializeField] private RectTransform victoryGlowTransform;
@@ -123,6 +125,14 @@ public class MatchResultController : MonoBehaviour
         if (coinDeltaText != null)
             coinDeltaText.text = FormatDelta(coinDelta);
 
+        Transform avatarRoot = resultOverlay != null ? resultOverlay.transform : transform;
+        if (playerAvatarImage == null) playerAvatarImage = FindAvatar(avatarRoot, "PlayerAvatar");
+        if (opponentAvatarImage == null) opponentAvatarImage = FindAvatar(avatarRoot, "OpponentAvatar");
+        ApplyAvatars(playerAvatarImage, opponentAvatarImage);
+
+        if (isWinner)
+            PlayerProfileStore.AddWin();
+
         if (playerData != null)
         {
             playerData.AddTrophies(trophyDelta, _ => { }, error => Debug.LogError($"[MatchResult] Trophy update failed: {error}"));
@@ -200,6 +210,43 @@ public class MatchResultController : MonoBehaviour
                 .SetLoops(-1, LoopType.Yoyo)
                 .SetUpdate(true);
         }
+    }
+
+    private static void ApplyAvatars(Image playerAvatar, Image opponentAvatar)
+    {
+        int localAvatar = PlayerProfileStore.AvatarIndex;
+        int opponentAvatarIndex = PlayerProfileStore.NoAvatar;
+
+        NetworkPlayerState[] states = FindObjectsByType<NetworkPlayerState>(FindObjectsSortMode.None);
+        for (int i = 0; i < states.Length; i++)
+        {
+            NetworkPlayerState state = states[i];
+            if (state == null || state.Object == null || !state.Object.IsValid) continue;
+
+            if (state.HasInputAuthority) localAvatar = state.AvatarIndex;
+            else opponentAvatarIndex = state.AvatarIndex;
+        }
+
+        SetAvatar(playerAvatar, localAvatar);
+        SetAvatar(opponentAvatar, opponentAvatarIndex);
+    }
+
+    private static void SetAvatar(Image image, int index)
+    {
+        if (image == null) return;
+        Sprite sprite = PlayerProfileStore.GetAvatarSprite(index);
+        image.sprite = sprite;
+        image.enabled = sprite != null;
+        image.preserveAspect = true;
+    }
+
+    private static Image FindAvatar(Transform root, string name)
+    {
+        if (root == null) return null;
+        Transform[] all = root.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < all.Length; i++)
+            if (all[i].name == name) return all[i].GetComponent<Image>();
+        return null;
     }
 
     private void ResolvePlayerNames(out string localName, out string opponentName)

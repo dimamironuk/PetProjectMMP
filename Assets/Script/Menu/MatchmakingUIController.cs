@@ -25,6 +25,11 @@ public class MatchmakingUIController : MonoBehaviour
     [SerializeField] private SearchIconAnimator searchIconAnimator;
     [SerializeField] private MenuNavigationController navigationController;
 
+    [Header("Popup for errors (e.g. not enough characters)")]
+    [SerializeField] private ShopToastUI errorToast;
+
+    private bool isSearching;
+
     private NetworkLauncher subscribedLauncher;
 
     private void Awake()
@@ -211,11 +216,20 @@ public class MatchmakingUIController : MonoBehaviour
 
     private void OnStatusChanged(string text)
     {
+        if (!isSearching && errorToast != null)
+        {
+            if (!string.IsNullOrWhiteSpace(text))
+                errorToast.Show(text);
+            return;
+        }
+
         ShowLocalStatus(text);
     }
 
     private void OnSearchStateChanged(bool searching)
     {
+        isSearching = searching;
+
         if (cancelButton != null)
             cancelButton.gameObject.SetActive(searching);
 

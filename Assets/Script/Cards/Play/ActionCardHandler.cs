@@ -11,6 +11,7 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
     [InjectOptional] private IDeck deck;
     [InjectOptional] private IHand hand;
     [InjectOptional] private ActiveCharacterController activeCharacterController;
+    [InjectOptional] private IPlayerDataService playerData;
 
     public ActionCardHandler(IBoard localBoard)
     {
@@ -44,7 +45,8 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
     protected override void PlayCard(ActionCardData card, PlayTarget target)
     {
         CharacterUnit source = GetActiveSource();
-        ApplyNetworked(card, source, target.Unit, localBoard, opponentBoard, true, tokenPool, deck, hand);
+        ApplyNetworked(card, source, target.Unit, localBoard, opponentBoard, true, tokenPool, deck, hand,
+            CardLevels.GetLevel(playerData, card));
     }
 
     public static void ApplyNetworked(
@@ -56,9 +58,12 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
         bool sourceIsLocal,
         ITokenPool tokenPool,
         IDeck deck,
-        IHand hand)
+        IHand hand,
+        int cardLevel = 1)
     {
         if (card == null || !card.HasEffects || card.Effects == null) return;
+
+        cardLevel = CardLevels.Clamp(cardLevel);
 
         List<CharacterUnit> targets = new List<CharacterUnit>();
         bool applyWithoutTarget = false;
@@ -98,7 +103,8 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
                 tokenPool,
                 deck,
                 hand,
-                sourceIsLocal);
+                sourceIsLocal,
+                cardLevel);
             ApplyEffects(card, context);
             return;
         }
@@ -120,7 +126,8 @@ public class ActionCardHandler : CardPlayHandler<ActionCardData>
                 tokenPool,
                 deck,
                 hand,
-                sourceIsLocal);
+                sourceIsLocal,
+                cardLevel);
 
             ApplyEffects(card, context);
         }

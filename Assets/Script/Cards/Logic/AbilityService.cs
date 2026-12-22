@@ -77,6 +77,9 @@ public class AbilityService
 
         if (!TryPay(ability)) return false;
 
+        if ((effectTargets == null || effectTargets.Count == 0) && ability.TargetType == AbilityTargetType.Self)
+            effectTargets = new List<CharacterUnit> { source };
+
         ApplyAbilityEffects(source, ability, effectTargets, sourceBoard, opponentBoard, tokens, true, deck, hand);
         AbilityUsed?.Invoke(source, ability);
         return true;
@@ -99,8 +102,6 @@ public class AbilityService
         ApplyEffectsToTarget(source, target, ability, tokenPool, isSourceLocal, deck, hand);
     }
 
-    // Applies each effect to its own target group. The ability's target remains
-    // the fallback for effects whose Target Mode is AbilityTarget (0).
     public static void ApplyAbilityEffects(
         CharacterUnit source,
         AbilityData ability,

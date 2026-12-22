@@ -47,11 +47,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1690319073280
-    m_Localized: NIE MASZ KONTA?
+    m_Localized: "NIE MASZ KONTA?\n<size=82%><u><color=#FFD54F>ZAREJESTRUJ SI\u0118</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 1720681639936
-    m_Localized: "MASZ JU\u017B KONTO?"
+    m_Localized: "MASZ JU\u017b KONTO?\n<size=82%><u><color=#FFD54F>ZALOGUJ SI\u0118</color></u></size>"
     m_Metadata:
       m_Items: []
   - m_Id: 2458044477440

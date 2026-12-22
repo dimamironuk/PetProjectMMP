@@ -20,7 +20,7 @@ MonoBehaviour:
     genericAmount: 1
   rarity: 2
   startsUnlocked: 1
-  description: Draw 1 card and gain 1 random token.
+  description: Draw 1 card and gain 1 token of your active character's element.
   targetType: 4
   effects:
   - {fileID: 11400000, guid: 2c5021aaa1eba0840a1fa681fe34f4c5, type: 2}

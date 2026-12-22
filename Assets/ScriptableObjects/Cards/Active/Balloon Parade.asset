@@ -20,7 +20,7 @@ MonoBehaviour:
     genericAmount: 1
   rarity: 0
   startsUnlocked: 1
-  description: Gain 2 random tokens.
+  description: Gain 2 tokens of your active character's element.
   targetType: 4
   effects:
   - {fileID: 11400000, guid: ac38986180ac5df4c82093c1b2ff2b96, type: 2}

@@ -168,6 +168,8 @@ public class ActiveCharacterController : MonoBehaviour
         if (!IsMyTurn || localState == null || resolvedBoard == null || resolvedBoard.Slots == null) return;
         if (slotIndex < 0 || slotIndex >= resolvedBoard.Slots.Count) return;
         if (resolvedBoard.Slots[slotIndex] == null || resolvedBoard.Slots[slotIndex].IsEmpty) return;
+        CharacterUnit slotUnit = resolvedBoard.Slots[slotIndex].Unit;
+        if (slotUnit == null || !slotUnit.IsAlive) return;
         if (localState.ActiveSlot == slotIndex) return;
 
         localState.RPC_SelectActiveCharacter(slotIndex);
